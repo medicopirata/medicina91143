@@ -192,6 +192,8 @@
     // Bancos que cuelgan de «Apuntes:» pero recogen preguntas reales, no de entrenamiento
     if (t.indexOf("Apuntes:") === 0 && /examen real/i.test(n)) return { tipo: "examen", txt: "📝 Salió en examen · " + n.replace(/^Apuntes:\s*/, "") };
     if (t.indexOf("Apuntes:") === 0 && /cuestionario|test de clase|test del campus|kahoot/i.test(n)) return { tipo: "profesor", txt: "🎯 La puso el profesor en clase · " + n.replace(/^Apuntes:\s*/, "") };
+    // Autoevaluaciones del Sisinio (el libro de IMI): se estudian como los apuntes, pero no son de clase (29-11-2026)
+    if (/^Apuntes: Sisinio cap\./.test(t)) return { tipo: "clase", txt: "📗 Entrenamiento · autoevaluación del Sisinio (libro de IMI), no de clase · " + n.replace(/^Apuntes:\s*/, "") };
     if (t.indexOf("Apuntes:") === 0) return { tipo: "clase", txt: "📓 Entrenamiento · de tus apuntes de clase" };
     if (t.indexOf("⭐") === 0) return { tipo: "clase", txt: "⭐ Entrenamiento · sobre una imagen que el profesor marcó como importante" };
     if (t.indexOf("🖼️") === 0) return { tipo: "entreno", txt: "🖼️ Entrenamiento · sobre una imagen de clase o del atlas" };
