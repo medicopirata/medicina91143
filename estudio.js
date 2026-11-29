@@ -29,6 +29,9 @@
   var _d = leer();
   if (!_d.t) _d.t = {};
   function guardar() { try { localStorage.setItem(K, JSON.stringify(_d)); } catch (e) {} }
+  // Temas marcados en la portada para hacer juntos sus preguntas (Santi, 29-11-2026)
+  function leerSel() { try { var a = JSON.parse(localStorage.getItem(K + "_sel") || "[]"); return Array.isArray(a) ? a.map(Number) : []; } catch (e) { return []; } }
+  function guardarSel(a) { try { localStorage.setItem(K + "_sel", JSON.stringify(a)); } catch (e) {} }
   // Días con actividad en la sala (_d.dias["AAAA-MM-DD" local] = {a: acciones, t: [temas]}),
   // para que la racha, el ritmo del plan y la IA sepan que también se estudia leyendo
   function claveHoy(d) { d = d || new Date(); var x = new Date(d.getTime() - d.getTimezoneOffset() * 60000); return x.toISOString().slice(0, 10); }
@@ -203,7 +206,19 @@
         else if (acc === "abrir") abrir(n);
         else if (acc === "rep") repasoInteligente(n);
         else if (acc === "tutor") Tutor.abrir(null);
+        else if (acc === "sel-todas" || acc === "sel-caen") bateriaVarios(acc === "sel-caen");
+        else if (acc === "sel-no") { guardarSel([]); pintarPortada(); }
         else bateria(n, acc === "bat-ex");
+      });
+      caja.addEventListener("change", function (ev) {
+        var c = ev.target.closest(".est-sel");
+        if (!c) return;
+        var sel = leerSel(), ns = c.getAttribute("data-sel") === "bloque"
+          ? (indice.temas || []).filter(function (e) { return e.bloque === c.getAttribute("data-bl"); }).map(function (e) { return e.tema; })
+          : [+c.getAttribute("data-n")];
+        ns.forEach(function (n) { var i = sel.indexOf(n); if (c.checked && i < 0) sel.push(n); if (!c.checked && i >= 0) sel.splice(i, 1); });
+        guardarSel(sel);
+        pintarPortada();
       });
     }
     var lista = indice.temas || [];
@@ -241,12 +256,16 @@
     h += cuadroRepasos(lista);
     h += '<p class="est-ayuda">Un tema por sesión: lee por apartados, responde antes y después de cada uno, y termina con la batería del tema. 🔥 = cuánto cae en examen · 📝 = las que más caen (exámenes de otros años y lo que el profesor dijo que cae).</p>';
     if (window.Entrenador && window.Entrenador.fuentesHTML) h += window.Entrenador.fuentesHTML();
+    var sel = leerSel().filter(function (n) { return lista.some(function (e) { return e.tema === n; }); });
     bloques.forEach(function (bl) {
-      h += '<div class="est-bloque"><div class="est-bloque-t">' + esc(bl) + "</div>";
-      lista.filter(function (e) { return e.bloque === bl; }).forEach(function (e) {
+      var delBloque = lista.filter(function (e) { return e.bloque === bl; });
+      var todosMarc = delBloque.every(function (e) { return sel.indexOf(e.tema) >= 0; });
+      h += '<div class="est-bloque"><div class="est-bloque-t"><label class="est-sel-l" title="Marcar todos los temas de este bloque"><input type="checkbox" class="est-sel" data-sel="bloque" data-bl="' + esc(bl) + '"' + (todosMarc ? " checked" : "") + "></label>" + esc(bl) + "</div>";
+      delBloque.forEach(function (e) {
         var st = estadoTema(e), s = _d.t[e.tema];
         var av = Math.round(avanceTema(e) * 100);
-        h += '<div class="est-fila ' + st.cls + '"><button class="est-tema" data-est="abrir" data-n="' + e.tema + '"><span class="n">' + esc(corto(e)) + "</span> " + esc(e.titulo) +
+        h += '<div class="est-fila ' + st.cls + '"><label class="est-sel-l" title="Marcar este tema para hacer sus preguntas junto con otros"><input type="checkbox" class="est-sel" data-sel="tema" data-n="' + e.tema + '"' + (sel.indexOf(e.tema) >= 0 ? " checked" : "") + "></label>" +
+          '<button class="est-tema" data-est="abrir" data-n="' + e.tema + '"><span class="n">' + esc(corto(e)) + "</span> " + esc(e.titulo) +
           '<span class="meta">' + (cambiada(e) ? '<span class="est-nuevo" title="Ha cambiado desde que la abriste el ' + diaMes(ultimaVisita(e.tema)) + '">🆕 Cambiada el ' + diaMes(e.mod) + "</span> · " : "") + '<span title="Peso en examen">' + fuego(e.peso) + "</span> · " + (e.minutos || "?") + " min · " + st.txt + "</span>" +
           '<span class="est-mini" title="' + av + '% del tema (lectura y batería)"><span style="width:' + av + '%"></span></span></button>' +
           '<button class="est-bat" data-est="bat" data-n="' + e.tema + '" title="Batería de preguntas del tema">🎯 ' + (e.bateria || "") + "</button>" +
@@ -255,8 +274,33 @@
       });
       h += "</div>";
     });
+    if (sel.length) {
+      var nTodas = 0, nCaen = 0;
+      lista.forEach(function (e) { if (sel.indexOf(e.tema) >= 0) { nTodas += e.bateria || 0; nCaen += e.caen || e.examen || 0; } });
+      h += '<div class="est-selbar"><span><b>' + sel.length + (sel.length === 1 ? " tema marcado" : " temas marcados") + "</b></span>" +
+        '<button class="est-bat" data-est="sel-todas" title="Todas las preguntas de los temas marcados, en una sola tirada: primero las de examen">🎯 Todas (' + nTodas + ")</button>" +
+        (nCaen ? '<button class="est-bat ex" data-est="sel-caen" title="Solo las que más caen de los temas marcados: exámenes de otros años y lo que el profesor dijo que cae">📝 Las que más caen (' + nCaen + ")</button>" : "") +
+        '<button class="est-bat" data-est="sel-no" title="Quitar la selección">✖</button></div>';
+    }
     h += "</div>";
     caja.innerHTML = h;
+  }
+  // Preguntas de varios temas marcados en una sola sesión (todas o solo las que más caen)
+  function bateriaVarios(soloExamen) {
+    var sel = leerSel();
+    if (!sel.length) return;
+    Promise.all(sel.map(cargarTema)).then(function (ts) {
+      var visto = {}, qs = [];
+      ts.forEach(function (t) {
+        (soloExamen ? examenes(t) : t.bateria || []).forEach(function (id) { var q = BY_ID.get(id); if (q && !visto[id]) { visto[id] = 1; qs.push(q); } });
+      });
+      if (!qs.length) return alert("Los temas marcados aún no tienen preguntas de ese tipo.");
+      vista = null;
+      document.getElementById("estudio-screen") && document.getElementById("estudio-screen").classList.add("hidden");
+      temaBateria = sel.length === 1 ? sel[0] : null;
+      App.beginSession(porPrioridad(qs), "estudio");
+      botonTutorQuiz();
+    });
   }
 
   // ------------------------------------------------------------------ pantalla
@@ -1278,6 +1322,8 @@
     ".est-pex.sig{border-left-color:var(--accent)} .est-pex.bien{border-left-color:var(--success)} .est-pex.medio{border-left-color:var(--warning)} .est-pex.flojo{border-left-color:var(--danger)}",
     ".est-sig{width:100%;text-align:left;background:var(--accent);color:#04120c;border:0;border-radius:8px;padding:12px 14px;font-weight:700;cursor:pointer;font-size:.95rem}",
     ".est-bloque{margin-top:12px} .est-bloque-t{font-size:.75rem;text-transform:uppercase;letter-spacing:.06em;color:var(--text2);margin-bottom:6px}",
+    ".est-sel-l{display:flex;align-items:center;padding:0 2px;cursor:pointer} .est-sel{width:18px;height:18px;accent-color:var(--accent);cursor:pointer;margin:0} .est-bloque-t{display:flex;align-items:center;gap:8px}",
+    ".est-selbar{position:sticky;bottom:8px;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;padding:10px 12px;background:var(--surface);border:1px solid var(--accent);border-radius:10px;box-shadow:0 4px 18px rgba(0,0,0,.35)} .est-selbar .est-bat{min-width:0;padding:8px 12px}",
     ".est-fila{display:flex;gap:6px;margin-bottom:6px} .est-tema{flex:1;text-align:left;background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 12px;color:var(--text);cursor:pointer}",
     ".est-tema:hover,.est-bat:hover{border-color:var(--accent)} .est-tema .n{color:var(--accent2);font-weight:700} .est-tema .meta{display:block;font-size:.75rem;color:var(--text2);margin-top:2px}",
     ".est-bat{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:0 10px;cursor:pointer;white-space:nowrap}",
