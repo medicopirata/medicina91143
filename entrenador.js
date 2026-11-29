@@ -323,6 +323,8 @@
     // SNC y el de la base del cráneo) son del 1.º. Las vías, los pares craneales (Ordóñez), el
     // oído y el VIII par son del 2.º
     anat3: function (t) {
+      // Taller 9 (SNC por la imagen: TC y RM), dado tras el 1.er parcial: 2.º (29-11-2026)
+      if (/Taller 9\b|SNC por la imagen|\bTC y RM\b/i.test(t)) return 2;
       if (/formaci[oó]n reticular|Tema 4 \(II\)|Taller|Seminario [1-6]\b|Pr[aá]ctica [1-6]\b/i.test(t)) return 1;
       if (/v[ií]as? (motoras|sensitivas|[oó]ptica|piramidal|extrapiramidal|y pares)|piramidal|par(es)? craneal|globo ocular|Tema 1[4-9] —|Pr[aá]ctica ([7-9]|1\d)\b/i.test(t)) return 2;
       if (/o[ií]do (externo|medio|interno)|\bVIII par\b|vestibulococlear|trig[eé]mino|oculomotor|facial/i.test(t)) return 2;
