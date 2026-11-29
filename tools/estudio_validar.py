@@ -178,6 +178,10 @@ def main():
         if p.get("despues") not in {t["tema"] for t in indice}: errores.append("%s: «despues» no es ningún tema" % nom)
         programas.append({"archivo": nom, "titulo": p.get("titulo") or nom, "despues": p.get("despues"),
                           "examenes": [len(e) for e in exs], "preguntas": sum(len(e) for e in exs)})
+        # Plan por fases hacia el examen (programa.plan: examen, simulacro, reglas); lo pinta estudio.js
+        if isinstance(p.get("plan"), dict):
+            if not p["plan"].get("examen"): errores.append("%s: el plan no tiene fecha de examen" % nom)
+            programas[-1]["plan"] = p["plan"]
     salida = {"asignatura": PLATAFORMA[clave][1], "temas": indice}
     if programas: salida["programas"] = programas
     json.dump(salida, open(os.path.join(carpeta, "indice.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)

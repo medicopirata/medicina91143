@@ -203,6 +203,7 @@
         var n = +b.getAttribute("data-n");
         var acc = b.getAttribute("data-est");
         if (acc === "prog") abrirPrograma(b.getAttribute("data-a"));
+        else if (acc === "plan") accionPlan(b);
         else if (acc === "abrir") abrir(n);
         else if (acc === "rep") repasoInteligente(n);
         else if (acc === "tutor") Tutor.abrir(null);
@@ -253,6 +254,7 @@
       var ss = _d.t[sig.tema];
       h += '<button class="est-sig" data-est="abrir" data-n="' + sig.tema + '">▶️ ' + (ss && ss.paso ? "Seguir con" : "Estudiar") + " " + (sig.etiqueta || "el Tema " + sig.tema) + " · " + esc(sig.titulo) + ' <span class="sub">(' + (sig.minutos || "?") + " min)</span></button>";
     }
+    planes.forEach(function (x) { h += planHTML(x, false); });
     h += cuadroRepasos(lista);
     h += '<p class="est-ayuda">Un tema por sesión: lee por apartados, responde antes y después de cada uno, y termina con la batería del tema. 🔥 = cuánto cae en examen · 📝 = las que más caen (exámenes de otros años y lo que el profesor dijo que cae).</p>';
     if (window.Entrenador && window.Entrenador.fuentesHTML) h += window.Entrenador.fuentesHTML();
@@ -855,6 +857,7 @@
     h += '<div class="est-pag"><h2>📋 ' + esc(p.titulo) + "</h2>";
     h += '<div class="est-meta">' + todas.length + " preguntas · " + p.examenes.length + " exámenes · " + vistas + " respondidas alguna vez · " + bien + " bien la última vez</div>";
     if (p.intro) h += '<div class="est-txt">' + md(p.intro) + "</div>";
+    if (planDe(a)) h += planHTML(planDe(a), true);
     h += '<div class="est-prog-temas">' + p.temas.map(function (n) {
       return '<span title="' + esc(ets[n] ? ets[n].titulo : "") + '">' + esc(ets[n] ? corto(ets[n]) : "T" + n) + " · " + (porTema[n] || 0) + "</span>";
     }).join("") + "</div>";
@@ -890,6 +893,7 @@
     var lf = intentos(a, "fall"), lz = intentos(a, "azar");
     h += '<div class="est-botones">' + (fall.length ? '<button data-acc="pex" data-i="fall">❌ Repasar las que he fallado o marcado con duda (' + fall.length + (nMarc ? " · " + nFall + " falladas y " + nMarc + " marcadas 🤔🎲" : "") + (yaBien ? " · " + yaBien + " ya acertadas después" : "") + ")</button>" : "") +
       '<button data-acc="pex" data-i="azar">🎲 Un examen al azar de ' + Math.min(todas.length, p.tam || 100) + " (primero lo no visto y lo fallado)</button></div>";
+    h += diarioHTML(a);
     if (lf.length || lz.length) h += '<p class="est-ayuda">' + [lf.length ? "Falladas, la última vez: " + lf[lf.length - 1].ok + "/" + lf[lf.length - 1].n : "", lz.length ? "Al azar, la última vez: " + lz[lz.length - 1].ok + "/" + lz[lz.length - 1].n : ""].filter(Boolean).join(" · ") + "</p>";
     h += '<p class="est-ayuda">Cada examen tiene siempre las mismas preguntas, en otro orden cada vez, para que veas cómo sube la nota al repetirlo. Lo que respondes aquí cuenta para el avance, los repasos y el plan como cualquier otra pregunta. «❌ Repasar…» junta las que has fallado alguna vez en este repaso y las que marcaste con «🤔 Dudo» o «🎲 Adivino», aunque las acertaras.</p>';
     h += '<div class="est-botones"><button data-acc="salir">← Salir</button></div></div>';
@@ -900,8 +904,13 @@
     var acc = b.getAttribute("data-acc"), p = vista.p, a = vista.prog;
     if (acc === "salir") return salir();
     if (acc === "pmodo") { try { localStorage.setItem(K + "_prog_corr", b.getAttribute("data-v")); } catch (e) {} return pintar(); }
+    if (acc === "plan") return accionPlan(b);
     if (acc !== "pex") return;
-    var i = b.getAttribute("data-i"), ids;
+    lanzarPrograma(a, p, b.getAttribute("data-i"));
+  }
+  // Lanza un examen del programa (nº), «fall», «azar», «avtodos» o «avN» con el modo de corrección elegido
+  function lanzarPrograma(a, p, i) {
+    var ids;
     if (i === "fall") ids = repasarPrograma(a, p).slice();
     else if (i === "azar") ids = azarPrograma(p);
     else if (i === "avtodos") ids = [].concat.apply([], (p.avisos || []).map(function (av) { return av.ids || []; }));
@@ -913,7 +922,7 @@
     progActivo = { a: a, ex: i, ids: qs.map(function (q) { return q.id; }) };
     _d.pAct = progActivo; guardar();
     vista = null;
-    document.getElementById("estudio-screen").classList.add("hidden");
+    var panEst = document.getElementById("estudio-screen"); if (panEst) panEst.classList.add("hidden");
     temaBateria = ex ? null : "prog";
     App.beginSession(shuffle(qs), ex ? "exam" : "estudio", ex ? { exam: true, penaliza: !!(pen && pen.checked) } : undefined);
     botonTutorQuiz();
@@ -937,8 +946,10 @@
   App.finishQuiz = function () {
     var ses = State.session, act = progActivo || _d.pAct;
     var r = fin0.apply(this, arguments);
-    var vuelta = document.getElementById("est-prog-volver");
+    var vuelta = document.getElementById("est-prog-volver"), fuera = document.getElementById("est-fuera"), diario = document.getElementById("est-plan-diario");
     if (vuelta) vuelta.remove();
+    if (fuera) fuera.remove();
+    if (diario) diario.remove();
     try {
       // (el motor quita las repetidas al empezar, así que puede traer alguna menos)
       if (act && ses && ses.questions && ses.questions.length && ses.questions.length >= act.ids.length * 0.8 && ses.questions.every(function (q) { return act.ids.indexOf(q.id) >= 0; })) {
@@ -948,19 +959,177 @@
         if (x[act.ex].length > 30) x[act.ex].shift();
         progActivo = null; delete _d.pAct; guardar();
         if (temaBateria === "prog") temaBateria = null;
-        var res = document.getElementById("results-screen");
+        try { pintarPortada(); } catch (e2) {}
+        var res = document.getElementById("results-screen"), pl = planDe(act.a);
         if (res) {
           vuelta = document.createElement("button");
           vuelta.id = "est-prog-volver"; vuelta.className = "btn btn-primary";
-          vuelta.textContent = "📋 Volver al programa de repaso";
+          vuelta.textContent = pl ? "📋 Volver al plan" : "📋 Volver al programa de repaso";
           vuelta.style.margin = "12px auto"; vuelta.style.display = "block";
           vuelta.addEventListener("click", function () { vuelta.remove(); abrirPrograma(act.a); });
           res.insertBefore(vuelta, res.firstChild);
         }
+        if (pl) resultadoPlan(pl, act, ses);
       }
     } catch (e) { console.warn("estudio", e); }
     return r;
   };
+
+  // ------------------------------------------------------------------ plan por fases
+  // Un programa de repaso puede llevar un plan hacia el examen (programa.plan: examen,
+  // simulacro {n, min, pen, objetivo, seguidos}, intro, reglas). No va por días: tres fases
+  // con su avance (cobertura · cierre · simulacros), un simulacro con la penalización real del
+  // examen (pen fallos restan 1 acierto) y un aviso cuando una sesión se sale del programa.
+  // Los simulacros se apuntan en _d.p[archivo].sim; el diario en _d.pn[archivo][examen]. Santi, 29-11-2026.
+  var planes = [];
+  function cargarPlanes() {
+    return Promise.all(((indice && indice.programas) || []).filter(function (g) { return g.plan; }).map(function (g) {
+      return cargarPrograma(g.archivo).then(function (p) {
+        if (p.plan && !planDe(g.archivo)) planes.push({ a: g.archivo, p: p, ids: new Set(todasPrograma(p)) });
+      }).catch(function (e) { console.warn("estudio", e); });
+    }));
+  }
+  function planDe(a) { return planes.filter(function (x) { return x.a === a; })[0] || null; }
+  function diasHasta(f) {
+    var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(f || "")); if (!m) return null;
+    var hoy = new Date(); hoy.setHours(0, 0, 0, 0);
+    return Math.round((new Date(+m[1], +m[2] - 1, +m[3]) - hoy) / 864e5);
+  }
+  function simConf(x) { var c = x.p.plan.simulacro || {}; return { n: c.n || 40, min: c.min || 50, pen: c.pen || 3, objetivo: c.objetivo || 36, seguidos: c.seguidos || 3 }; }
+  function netos(r, pen) { return Math.round((r.ok - r.mal / pen) * 100) / 100; }
+  function coma(n) { return String(Math.round(n * 100) / 100).replace(".", ","); }
+  function estadoPlan(x) {
+    var a = x.a, p = x.p, todas = todasPrograma(p), vistas = 0, bien = 0;
+    todas.forEach(function (id) { var r = ultimaRespuesta(id); if (r !== null) { vistas++; if (r) bien++; } });
+    var hechos = 0, sig = -1;
+    p.examenes.forEach(function (_, i) { if (intentos(a, i).length) hechos++; else if (sig < 0) sig = i; });
+    var rep = repasarPrograma(a, p), pend = rep.filter(function (id) { return ultimaRespuesta(id) !== true; });
+    var dif = todas.filter(function (id) { var s = State.data.qs && State.data.qs[id]; return s && s.d === 3 && rep.indexOf(id) < 0; });
+    var sc = simConf(x), sims = intentos(a, "sim"), racha = 0;
+    for (var i = sims.length - 1; i >= 0; i--) { if (netos(sims[i], sc.pen) >= sc.objetivo) racha++; else break; }
+    var notas = 0; Object.keys((_d.pn || {})[a] || {}).forEach(function (k) { notas += (_d.pn[a][k] || []).length; });
+    return { total: todas.length, vistas: vistas, bien: bien, hechos: hechos, sig: sig, nEx: p.examenes.length, rep: rep.length, pend: pend.length, dif: dif.length, sc: sc, sims: sims, racha: racha, notas: notas, dias: diasHasta(p.plan.examen) };
+  }
+  function barra(v, t, cls) { return '<span class="est-fase-b"><span class="' + (cls || "") + '" style="width:' + Math.max(0, Math.min(100, Math.round(v * 100 / (t || 1)))) + '%"></span></span>'; }
+  function planHTML(x, enPrograma) {
+    var e = estadoPlan(x), pl = x.p.plan, sc = e.sc, a = esc(x.a);
+    var fase = e.hechos < e.nEx ? 1 : (e.pend + e.dif) > 0 && e.racha < sc.seguidos ? 2 : 3;
+    var ult = e.sims.length ? e.sims[e.sims.length - 1] : null;
+    var h = '<div class="est-plan' + (enPrograma ? " en-prog" : "") + '" data-a="' + a + '"><div class="est-plan-t"><b>🎯 ' + esc(pl.titulo || "Plan hacia el examen") + "</b>" +
+      '<span class="sub">' + (e.dias === null ? "" : e.dias > 1 ? "quedan " + e.dias + " días (" + esc(pl.examen) + ")" : e.dias === 1 ? "mañana es el examen" : e.dias === 0 ? "hoy es el examen" : "examen pasado") + "</span></div>";
+    if (!enPrograma && pl.intro) h += '<div class="sub est-plan-intro">' + esc(pl.intro) + "</div>";
+    // Fase 1 · cobertura
+    h += '<div class="est-fase' + (fase === 1 ? " act" : e.hechos >= e.nEx ? " hecha" : "") + '"><div class="est-fase-c"><b>1 · Cobertura</b> <span class="sub">' + e.hechos + "/" + e.nEx + " exámenes hechos · " + e.vistas + "/" + e.total + " preguntas respondidas · " + e.bien + " bien la última vez</span>" + barra(e.vistas, e.total, "cob") + "</div>" +
+      (e.sig >= 0 ? '<button data-est="plan" data-acc="plan" data-plan="sig" data-a="' + a + '">▶️ Examen ' + (e.sig + 1) + "</button>" : '<button data-est="plan" data-acc="plan" data-plan="abrir" data-a="' + a + '">🔁 Repetir</button>') + "</div>";
+    // Fase 2 · cierre
+    h += '<div class="est-fase' + (fase === 2 ? " act" : fase === 3 ? " hecha" : "") + '"><div class="est-fase-c"><b>2 · Cierre</b> <span class="sub">' + e.pend + " por cerrar de " + e.rep + " falladas o marcadas" + (e.dif ? " · " + e.dif + " difíciles" : "") + (e.notas ? " · 📓 " + e.notas + " notas" : "") + "</span>" + barra(e.rep - e.pend, e.rep, "cie") + "</div>" +
+      (e.rep ? '<button data-est="plan" data-acc="plan" data-plan="fall" data-a="' + a + '">❌ Cerrar (' + e.pend + ")</button>" : "") + "</div>";
+    // Fase 3 · simulacros
+    h += '<div class="est-fase' + (fase === 3 ? " act" : "") + (e.racha >= sc.seguidos ? " hecha" : "") + '"><div class="est-fase-c"><b>3 · Simulacros</b> <span class="sub">' + (e.sims.length ? e.sims.length + (e.sims.length === 1 ? " simulacro" : " simulacros") + " · último " + coma(netos(ult, sc.pen)) + " netos de " + ult.n + " (" + ult.ok + " bien, " + ult.mal + " mal, " + (ult.n - ult.ok - ult.mal) + " en blanco)" : "ninguno todavía") +
+      " · objetivo " + sc.objetivo + "+ netos " + sc.seguidos + " veces seguidas: " + e.racha + "/" + sc.seguidos + "</span>" + barra(e.racha, sc.seguidos, "sim") + "</div>" +
+      '<button data-est="plan" data-acc="plan" data-plan="sim" data-a="' + a + '">⏱️ Simulacro ' + sc.n + "</button></div>";
+    if (!enPrograma) h += '<div class="est-botones"><button data-est="plan" data-acc="plan" data-plan="abrir" data-a="' + a + '">📋 Abrir el programa</button></div>';
+    if (Array.isArray(pl.reglas) && pl.reglas.length) h += '<details class="est-plan-reglas"><summary>Reglas del plan</summary><ol>' + pl.reglas.map(function (r) { return "<li>" + esc(r) + "</li>"; }).join("") + "</ol></details>";
+    return h + "</div>";
+  }
+  function accionPlan(b) {
+    var a = b.getAttribute("data-a"), x = planDe(a), que = b.getAttribute("data-plan");
+    if (!x) return abrirPrograma(a);
+    if (que === "abrir") return abrirPrograma(a);
+    if (que === "sim") return simulacroPlan(x);
+    var e = estadoPlan(x), i = que === "fall" ? "fall" : e.sig >= 0 ? String(e.sig) : "azar";
+    if (que === "fall" && !e.rep) return alert("No hay nada que cerrar: ni fallos ni marcadas con duda en el programa.");
+    if (vista && vista.prog !== a) vista = null;
+    lanzarPrograma(a, x.p, i);
+  }
+  // Simulacro del plan: n preguntas del programa, con la penalización real y el tiempo del examen.
+  // Primero las de examen y las que caen, lo no visto y lo fallado; evita repetir el simulacro anterior.
+  function simulacroPlan(x) {
+    var sc = simConf(x), a = x.a, prev = ((_d.psim || {})[a]) || [];
+    var pool = todasPrograma(x.p).map(function (id) { return BY_ID.get(id); }).filter(function (q) {
+      return q && Number.isInteger(typeof effCorrectOrig === "function" ? effCorrectOrig(q) : q.correct) && q.options && q.options.length >= 2 && !q.dudosa;
+    });
+    if (!pool.length) return alert("No hay preguntas para el simulacro.");
+    var l = pool.map(function (q) {
+      var w = (deExamen(q) || q.cae) ? 3 : 1, r = ultimaRespuesta(q.id);
+      w *= r === false ? 2.5 : r === null ? 2 : 1;
+      if (prev.indexOf(q.id) >= 0 && pool.length > sc.n * 2) w *= 0.15;
+      return [q, Math.pow(Math.random(), 1 / w)];
+    }).sort(function (p, q) { return q[1] - p[1]; }).slice(0, sc.n).map(function (y) { return y[0]; });
+    if (!_d.psim) _d.psim = {};
+    _d.psim[a] = l.map(function (q) { return q.id; });
+    progActivo = { a: a, ex: "sim", ids: _d.psim[a].slice() };
+    _d.pAct = progActivo; guardar();
+    vista = null;
+    var pan = document.getElementById("estudio-screen"); if (pan) pan.classList.add("hidden");
+    temaBateria = null;
+    App.beginSession(shuffle(l), "exam", { exam: true, penaliza: true, endsAt: sc.min ? Date.now() + sc.min * 60000 : 0 });
+  }
+  // Al acabar algo del plan: la nota neta del simulacro (como corrige el examen) o el diario del examen
+  function resultadoPlan(x, act, ses) {
+    var caja = document.getElementById("res-exam"), res = document.getElementById("results-screen");
+    if (!res) return;
+    if (act.ex === "sim") {
+      var sc = simConf(x), r = { n: ses.questions.length, ok: ses.correct, mal: ses.wrong }, nt = netos(r, sc.pen);
+      var sobre10 = Math.max(0, Math.round(nt * 100 / r.n) / 10);
+      var div = document.createElement("div");
+      div.className = "est-plan-nota";
+      div.innerHTML = "<b>Como corrige el parcial</b> (" + sc.pen + " fallos restan 1 acierto): " + r.ok + " − " + r.mal + "/" + sc.pen + " = <b>" + coma(nt) + " netos</b> de " + r.n + " · " + coma(sobre10) + "/10 · " + (nt >= sc.objetivo ? "✅ objetivo cumplido" : "objetivo " + sc.objetivo + " netos");
+      if (caja) { caja.classList.remove("hidden"); caja.appendChild(div); } else res.insertBefore(div, res.firstChild);
+      return;
+    }
+    if (!/^\d+$/.test(String(act.ex))) return;
+    var d = document.createElement("div");
+    d.className = "est-plan-diario"; d.id = "est-plan-diario";
+    d.innerHTML = '<b>📓 Lo que no sabía</b> <span class="sub">(cinco líneas; es lo que repasarás en la fase 3)</span><textarea rows="4" placeholder="Qué conceptos me han pillado en este examen…"></textarea><button type="button">Guardar en el diario</button>';
+    d.querySelector("button").addEventListener("click", function () {
+      var txt = d.querySelector("textarea").value.trim(); if (!txt) return;
+      if (!_d.pn) _d.pn = {};
+      var y = _d.pn[act.a] || (_d.pn[act.a] = {});
+      (y[act.ex] = y[act.ex] || []).push({ t: Date.now(), txt: txt.slice(0, 2000) });
+      guardar();
+      d.innerHTML = '<b>📓 Guardado en el diario del examen ' + (+act.ex + 1) + "</b>";
+    });
+    var v = document.getElementById("est-prog-volver");
+    if (v && v.parentNode === res) res.insertBefore(d, v.nextSibling); else res.insertBefore(d, res.firstChild);
+  }
+  // Diario del programa (para pintarPrograma): notas por examen, de la más reciente a la más antigua
+  function diarioHTML(a) {
+    var y = (_d.pn || {})[a]; if (!y) return "";
+    var l = [];
+    Object.keys(y).forEach(function (k) { (y[k] || []).forEach(function (n) { l.push({ ex: +k, t: n.t, txt: n.txt }); }); });
+    if (!l.length) return "";
+    l.sort(function (p, q) { return q.t - p.t; });
+    return '<details class="est-plan-reglas"><summary>📓 Diario: lo que no sabía (' + l.length + ")</summary>" + l.map(function (n) { return '<div class="est-diario-n"><span class="sub">Examen ' + (n.ex + 1) + " · " + diaMes(n.t) + "</span><div>" + esc(n.txt).replace(/\n/g, "<br>") + "</div></div>"; }).join("") + "</details>";
+  }
+  // Aviso cuando una sesión se sale del programa de un plan vigente (más de la mitad de las preguntas fuera)
+  function avisoFuera(ses) {
+    var viejo = document.getElementById("est-fuera"); if (viejo) viejo.remove();
+    if (!ses || !ses.questions || ses.questions.length < 5) return;
+    var x = planes.filter(function (y) { var d = diasHasta(y.p.plan.examen); return d !== null && d >= 0; })[0];
+    if (!x) return;
+    var fuera = ses.questions.filter(function (q) { return !x.ids.has(q.id); }).length;
+    if (fuera * 2 <= ses.questions.length) return;
+    var qz = document.getElementById("quiz-screen"); if (!qz) return;
+    var d = document.createElement("div");
+    d.id = "est-fuera"; d.className = "est-fuera";
+    d.innerHTML = "⚠️ <b>Fuera del plan</b> (" + esc(x.p.plan.titulo || x.p.titulo) + "): " + fuera + " de " + ses.questions.length + " preguntas de esta sesión no entran el " + esc(x.p.plan.examen) + ". " +
+      '<button type="button" data-fuera="ir">📋 Ir al plan</button><button type="button" data-fuera="x">Seguir igual</button>';
+    d.addEventListener("click", function (ev) {
+      var b = ev.target.closest("[data-fuera]"); if (!b) return;
+      d.remove();
+      if (b.getAttribute("data-fuera") === "ir") { try { App.clearSession && App.clearSession(); } catch (e) {} App.goHome(); abrirPrograma(x.a); }
+    });
+    qz.insertBefore(d, qz.firstChild);
+  }
+  var begin0 = App.beginSession;
+  App.beginSession = function () {
+    var r = begin0.apply(this, arguments);
+    try { avisoFuera(State.session); } catch (e) { console.warn("estudio", e); }
+    return r;
+  };
+  var home0 = App.goHome;
+  App.goHome = function () { var v = document.getElementById("est-fuera"); if (v) v.remove(); return home0.apply(this, arguments); };
 
   // ------------------------------------------------------------------ repaso inteligente
   // Sin IA: ordena las preguntas de la batería de un tema por lo que más conviene repasar.
@@ -1311,6 +1480,16 @@
     "#estudio-home summary{cursor:pointer;color:var(--text)} #estudio-home .sub,#estudio-screen .sub{color:var(--text2);font-size:.82rem;font-weight:400}",
     ".est-cuerpo{margin-top:10px} .est-ayuda{color:var(--text2);font-size:.85rem;margin:8px 0}",
     ".est-fila.prog .est-tema{border-left:3px solid var(--warning);background:linear-gradient(90deg,rgba(245,158,11,.10),var(--surface2) 60%)}",
+    ".est-plan{margin:12px 0;padding:12px 14px;border:1px solid var(--accent2,var(--accent));border-radius:10px;background:var(--surface2)} .est-plan.en-prog{background:var(--surface)}",
+    ".est-plan-t{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:baseline;margin-bottom:6px} .est-plan-intro{margin:0 0 8px}",
+    ".est-fase{display:flex;gap:8px;align-items:center;padding:7px 10px;margin:5px 0;border:1px solid var(--border);border-left:3px solid var(--border);border-radius:8px;background:var(--surface)} .est-plan.en-prog .est-fase{background:var(--surface2)}",
+    ".est-fase.act{border-left-color:var(--accent)} .est-fase.hecha{border-left-color:var(--success)} .est-fase-c{flex:1;min-width:0} .est-fase-c .sub{display:block;margin-top:2px}",
+    ".est-fase-b{display:block;height:5px;margin-top:6px;border-radius:3px;background:var(--border);overflow:hidden} .est-fase-b span{display:block;height:100%;background:var(--accent)} .est-fase-b .cie{background:var(--warning)} .est-fase-b .sim{background:var(--success)}",
+    ".est-fase button,.est-plan .est-botones button{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:7px 12px;cursor:pointer;white-space:nowrap} .est-fase button:hover{border-color:var(--accent)} .est-fase.act button{background:var(--accent);color:#04120c;border-color:var(--accent);font-weight:700}",
+    ".est-plan-reglas{margin-top:8px;font-size:.86rem;color:var(--text2)} .est-plan-reglas summary{cursor:pointer} .est-plan-reglas ol{margin:6px 0 0;padding-left:20px} .est-diario-n{margin:6px 0;padding:6px 8px;border-left:2px solid var(--border)}",
+    ".est-plan-nota{margin-top:10px;font-size:.9rem;color:var(--text)} .est-plan-diario{margin:10px auto;max-width:640px;text-align:left;font-size:.9rem} .est-plan-diario textarea{display:block;width:100%;margin:6px 0;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font:inherit}",
+    ".est-plan-diario button{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:6px 12px;cursor:pointer}",
+    ".est-fuera{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:9px 12px;border:1px solid var(--warning);border-radius:10px;background:var(--surface2);font-size:.9rem} .est-fuera button{background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:5px 10px;cursor:pointer}",
     ".est-prog-temas{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0} .est-prog-temas span{background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:2px 9px;font-size:.78rem;color:var(--text2)}",
     ".est-prog-modo{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0} .est-prog-modo button{flex:1;min-width:200px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:8px 10px;cursor:pointer}",
     ".est-prog-modo button.act{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}",
@@ -1574,6 +1753,7 @@
     var hayParc = !!parcialObjetivo();
     (indice.temas || []).forEach(function (e) { if (_d.t[e.tema] || hayParc) cargarTema(e.tema).then(function () { pintarPortada(); pintarSalaPlan(); }).catch(function () {}); });
     pintarPortada(); pintarSalaPlan();
+    cargarPlanes().then(function () { if (planes.length) { pintarPortada(); if (vista) pintar(); } });
     setTimeout(irPorEnlace, 300);
   }).catch(function () { /* esta plataforma aún no tiene sala de estudio */ });
 
