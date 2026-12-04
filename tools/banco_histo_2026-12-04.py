@@ -6,7 +6,7 @@ exámenes de 2018 y 2020 (100 preguntas: digestivo 11, hígado/vesícula/páncre
 urinario 11, respiratorio 11, masculino 8, linfoide 7, circulatorio 6):
   · programa-total.json    «Banco teórico»  ≈ 1.000 preguntas de texto (reparto × 10), exámenes de 100.
   · programa-practico.json «Banco práctico» ≈ 1.100 preguntas de imagen (reparto × 11), exámenes de 40.
-Dentro de cada aparato manda la prioridad del origen (exámenes reales > cuestionarios y pruebas > lo que el profesor
+Las preguntas de exámenes reales y del banco de otros años entran todas (sin repetidas), aunque superen el cupo. Dentro de cada aparato manda la prioridad del origen (exámenes reales > cuestionarios y pruebas > lo que el profesor
 dijo que cae > dicho en clase > apuntes > libro/atlas), sin enunciados repetidos y, en el práctico, como mucho
 dos preguntas por imagen para cubrir muchas preparaciones. El reparto en exámenes se conserva entre ejecuciones
 (las preguntas que ya estaban en un examen se quedan en él). Cada programa lleva el plan por fases hacia el examen.
@@ -94,12 +94,14 @@ def main():
             vistos, por_img, tomadas = set(), {}, []
             for x in cand:
                 q = qs[x]; k = norma(q["q"]) + "|" + "|".join(sorted(norma(o) for o in q["options"]))
+                # Las de exámenes reales y del banco de otros años entran todas (sin repetidas), aunque pasen del cupo;
+                # el cupo manda solo para el resto (Santi, 04-12-2026: «todas las que han salido antes en exámenes»)
+                if prio(q) > 1 and len(tomadas) >= cupo: break
                 if k in vistos: continue
-                if es_img and por_img.get(q["img"], 0) >= 2: continue
+                if es_img and prio(q) > 1 and por_img.get(q["img"], 0) >= 2: continue  # el tope de 2 por imagen no vale para las de examen
                 vistos.add(k)
                 if es_img: por_img[q["img"]] = por_img.get(q["img"], 0) + 1
                 tomadas.append(x)
-                if len(tomadas) >= cupo: break
             for x in tomadas: elegidas[x] = tema_de[x]
             por_bloque[b] = (len(tomadas), cupo, len(cand))
             if len(tomadas) < cupo: deficit[b] = cupo - len(tomadas)
