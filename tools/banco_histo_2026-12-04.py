@@ -7,7 +7,7 @@ urinario 11, respiratorio 11, masculino 8, linfoide 7, circulatorio 6):
   · programa-total.json    «Banco teórico»  ≈ 1.000 preguntas de texto (reparto × 10), exámenes de 100.
   · programa-practico.json «Banco práctico» ≈ 1.100 preguntas de imagen (reparto × 11), exámenes de 40.
 Las preguntas de exámenes reales y del banco de otros años entran todas (sin repetidas), aunque superen el cupo. Dentro de cada aparato manda la prioridad del origen (exámenes reales > cuestionarios y pruebas > lo que el profesor
-dijo que cae > dicho en clase > apuntes > libro/atlas), sin enunciados repetidos y, en el práctico, como mucho
+dijo que cae > dicho en clase > apuntes > libro/atlas), sin repetidas (mismo enunciado o parecido con la misma respuesta; en el práctico, misma foto y respuesta) y, en el práctico, como mucho
 dos preguntas por imagen para cubrir muchas preparaciones. El reparto en exámenes se conserva entre ejecuciones
 (las preguntas que ya estaban en un examen se quedan en él). Cada programa lleva el plan por fases hacia el examen.
 Después: python3 tools/estudio_validar.py histo21.   Opciones: --informe (solo imprime el déficit por aparato), --nuevo (reparte desde cero sin conservar los exámenes)."""
@@ -36,6 +36,24 @@ def preguntas():
     s = open(os.path.join(R, "plataforma_histologia2.1.html"), encoding="utf-8").read()
     i = s.index("const ALL_QUESTIONS = ") + len("const ALL_QUESTIONS = ")
     return {int(q["id"]): q for q in json.JSONDecoder().raw_decode(s[i:])[0]}
+
+
+def repetida(q, keep, qs, es_img):
+    """¿q repite alguna de keep? Texto: mismo enunciado normalizado con la misma respuesta o con 3 opciones iguales,
+    o enunciado parecido (≥ 0,85) con la misma respuesta y 2 opciones iguales. Imagen: misma foto y misma respuesta,
+    o mismo enunciado y misma respuesta. (Santi, 04-12-2026: «hay preguntas repetidas»)."""
+    import difflib
+    s, c, o = norma(q["q"]), norma(q["options"][q["correct"]]), {norma(x) for x in q["options"]}
+    for j in keep:
+        qj = qs[j]; sj = norma(qj["q"]); cj = norma(qj["options"][qj["correct"]])
+        if es_img:
+            if (q.get("img") == qj.get("img") or s == sj) and c == cj: return j
+            continue
+        if s == sj:
+            if c == cj or len(o & {norma(x) for x in qj["options"]}) >= 3: return j
+        elif c == cj and abs(len(s) - len(sj)) <= 40 and len(o & {norma(x) for x in qj["options"]}) >= 2 \
+                and difflib.SequenceMatcher(None, s, sj).ratio() >= 0.85: return j
+    return None
 
 
 def prioridad_texto(q):
@@ -85,21 +103,21 @@ def main():
         ruta = os.path.join(CARPETA, nom)
         p = json.load(open(ruta, encoding="utf-8")) if os.path.exists(ruta) else {}
         rnd = random.Random("histo21" + nom)
-        elegidas, deficit, por_bloque = {}, {}, {}
+        elegidas, deficit, por_bloque, keep = {}, {}, {}, []
         for b, peso in REPARTO.items():
             cupo = peso * factor
             cand = [x for x, n in tema_de.items() if bloque_de[n] == b and bool(qs[x].get("img")) == es_img]
             rnd.shuffle(cand)
-            cand.sort(key=lambda x: (prio(qs[x]), 0 if x in (p.get("tema") or {}) else 1))
-            vistos, por_img, tomadas = set(), {}, []
+            cand.sort(key=lambda x: (prio(qs[x]), 0 if qs[x]["topicBase"].startswith("📝") else 1, 0 if x in (p.get("tema") or {}) else 1))
+            por_img, tomadas = {}, []
             for x in cand:
-                q = qs[x]; k = norma(q["q"]) + "|" + "|".join(sorted(norma(o) for o in q["options"]))
+                q = qs[x]
                 # Las de exámenes reales y del banco de otros años entran todas (sin repetidas), aunque pasen del cupo;
                 # el cupo manda solo para el resto (Santi, 04-12-2026: «todas las que han salido antes en exámenes»)
                 if prio(q) > 1 and len(tomadas) >= cupo: break
-                if k in vistos: continue
+                if repetida(q, keep, qs, es_img) is not None: continue
                 if es_img and prio(q) > 1 and por_img.get(q["img"], 0) >= 2: continue  # el tope de 2 por imagen no vale para las de examen
-                vistos.add(k)
+                keep.append(x)
                 if es_img: por_img[q["img"]] = por_img.get(q["img"], 0) + 1
                 tomadas.append(x)
             for x in tomadas: elegidas[x] = tema_de[x]
