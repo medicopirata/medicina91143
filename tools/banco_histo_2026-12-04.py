@@ -10,7 +10,7 @@ Las preguntas de exámenes reales y del banco de otros años entran todas (sin r
 dijo que cae > dicho en clase > apuntes > libro/atlas), sin repetidas (mismo enunciado o parecido con la misma respuesta; en el práctico, misma foto y respuesta) y, en el práctico, como mucho
 dos preguntas por imagen para cubrir muchas preparaciones. El reparto en exámenes se conserva entre ejecuciones
 (las preguntas que ya estaban en un examen se quedan en él). Cada programa lleva el plan por fases hacia el examen.
-Después: python3 tools/estudio_validar.py histo21.   Opciones: --informe (solo imprime el déficit por aparato), --nuevo (reparte desde cero sin conservar los exámenes)."""
+Después: python3 tools/estudio_validar.py histo21.   Opciones: --informe (solo imprime el déficit por aparato), --nuevo (reparte desde cero sin conservar los exámenes), --fijo (no mete preguntas nuevas: solo quita excluidas y repetidas)."""
 import glob, json, os, random, re, sys, unicodedata
 
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -106,7 +106,12 @@ def main():
         elegidas, deficit, por_bloque, keep = {}, {}, {}, []
         for b, peso in REPARTO.items():
             cupo = peso * factor
-            cand = [x for x, n in tema_de.items() if bloque_de[n] == b and bool(qs[x].get("img")) == es_img]
+            fuera_ids = {int(x) for x in p.get("fuera", [])}   # revisión 04-12: ids que no entran (repetidas de concepto, rotas)
+            cand = [x for x, n in tema_de.items() if bloque_de[n] == b and bool(qs[x].get("img")) == es_img and x not in fuera_ids]
+            # --fijo: no entra nada nuevo; solo se quitan las excluidas y las repetidas de lo que ya estaba (tras una revisión)
+            if "--fijo" in sys.argv:
+                ya = {int(x) for e in p.get("examenes", []) for x in e}
+                cand = [x for x in cand if x in ya]
             rnd.shuffle(cand)
             cand.sort(key=lambda x: (prio(qs[x]), 0 if qs[x]["topicBase"].startswith("📝") else 1, 0 if x in (p.get("tema") or {}) else 1))
             por_img, tomadas = {}, []
