@@ -633,7 +633,10 @@
     return r.every(function (x) { return x === 1; }) ? 1 : 0;
   }
 
-  function deExamen(q) { return !!q && (/^📝/.test(q.topicBase) || /Examen/.test(q.topicBase) || !!(q.caida && q.caida.length) || (window.Entrenador && Entrenador.origen(q).tipo === "examen")); }
+  // Cuestionarios de Moodle de prácticas (de otros años y de este) y recopilaciones de prácticos: preguntas reales,
+  // cuentan como «las que más caen» (Santi, 05-12-2026)
+  var RE_CUESTIONARIO = /^🔬 (Cuestionarios? |Test \d|Práctic[oa]: |Recopilación)/;
+  function deExamen(q) { return !!q && (/^📝/.test(q.topicBase) || /Examen/.test(q.topicBase) || RE_CUESTIONARIO.test(q.topicBase) || !!(q.caida && q.caida.length) || (window.Entrenador && Entrenador.origen(q).tipo === "examen")); }
   // Las que más caen: las de exámenes de otros años y las de lo que el profesor dijo en clase que se pregunta
   function examenes(t) {
     return (t.bateria || []).filter(function (id) { var q = BY_ID.get(id); return q && (deExamen(q) || q.cae); });

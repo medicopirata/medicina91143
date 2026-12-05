@@ -8,7 +8,7 @@ los ids de previa/comprueba/bateria existen en la plataforma, que las preguntas
 propias están bien formadas y que el cuadro de rellenar tiene huecos. Después
 escribe estudio/<clave>/indice.json. Formato en tools/estudio_instrucciones.md.
 """
-import glob, hashlib, json, os, subprocess, sys, time
+import re, glob, hashlib, json, os, subprocess, sys, time
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PLATAFORMA = {"fisio1": ("plataforma_fisio1.html", "Fisiología I"), "medint": ("plataforma_medint.html", "Introducción a la Medicina Interna (IMI)"), "anat3": ("plataforma_anatomia3.html", "Anatomía Humana III"), "histo21": ("plataforma_histologia2.1.html", "Histología Especial I"), "genetica": ("plataforma_genetica.html", "Genética Clínica"), "tecdiag": ("plataforma_tecdiag.html", "Técnicas de Diagnóstico Anatómicas")}
@@ -29,7 +29,8 @@ def de_examen(clave):
     s = open(os.path.join(RAIZ, PLATAFORMA[clave][0]), encoding="utf-8").read()
     i = s.index("const ALL_QUESTIONS = ") + len("const ALL_QUESTIONS = ")
     qs, _ = json.JSONDecoder().raw_decode(s[i:])
-    return {q["id"] for q in qs if (q.get("topicBase") or "").startswith("📝") or "Examen" in (q.get("topicBase") or "") or q.get("caida")}
+    re_cuest = re.compile(r"^🔬 (Cuestionarios? |Test \d|Práctic[oa]: |Recopilación)")  # cuestionarios de Moodle (05-12-2026)
+    return {q["id"] for q in qs if (q.get("topicBase") or "").startswith("📝") or "Examen" in (q.get("topicBase") or "") or q.get("caida") or re_cuest.match(q.get("topicBase") or "")}
 
 
 def de_cae(clave):

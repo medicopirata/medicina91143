@@ -10,7 +10,7 @@ Las preguntas de exámenes reales y del banco de otros años entran todas (sin r
 dijo que cae > dicho en clase > apuntes > libro/atlas), sin repetidas (mismo enunciado o parecido con la misma respuesta; en el práctico, misma foto y respuesta) y, en el práctico, como mucho
 dos preguntas por imagen para cubrir muchas preparaciones. El reparto en exámenes se conserva entre ejecuciones
 (las preguntas que ya estaban en un examen se quedan en él). Cada programa lleva el plan por fases hacia el examen.
-Después: python3 tools/estudio_validar.py histo21.   Opciones: --informe (solo imprime el déficit por aparato), --nuevo (reparte desde cero sin conservar los exámenes), --fijo (no mete preguntas nuevas: solo quita excluidas y repetidas)."""
+Después: python3 tools/estudio_validar.py histo21.   Opciones: --informe (solo imprime el déficit por aparato), --nuevo (reparte desde cero sin conservar los exámenes), --fijo (no mete preguntas nuevas salvo las de examen y cuestionario que falten; quita excluidas y repetidas)."""
 import glob, json, os, random, re, sys, unicodedata
 
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -60,7 +60,8 @@ def prioridad_texto(q):
     tb = q["topicBase"]; exp = q.get("exp") or ""
     if q.get("caida") or tb.startswith("📝"): return 0            # examen real
     if re.match(r"^(Banco General|Banco Parcial 2|Circulatorio y Sanguíneo|Digestivo|Femenino|Linfático|Masculino|Respiratorio|Tegumentario|Urinario)$", tb): return 1  # Wuolah: exámenes anteriores
-    if tb.startswith(("🔬", "🎯", "🧪", "💻")): return 2             # cuestionarios y pruebas
+    if re.match(r"^🔬 (Cuestionarios? |Test \d|Práctic[oa]: |Recopilación)", tb): return 1   # cuestionarios de Moodle: entran todos (Santi, 05-12-2026)
+    if tb.startswith(("🔬", "🎯", "🧪", "💻")): return 2             # otras pruebas
     if q.get("cae"): return 3                                       # el profesor dijo que cae
     if exp.startswith(("🎓", "⭐")): return 4                         # dicho en clase
     if tb.startswith("Apuntes:"): return 5
@@ -111,7 +112,7 @@ def main():
             # --fijo: no entra nada nuevo; solo se quitan las excluidas y las repetidas de lo que ya estaba (tras una revisión)
             if "--fijo" in sys.argv:
                 ya = {int(x) for e in p.get("examenes", []) for x in e}
-                cand = [x for x in cand if x in ya]
+                cand = [x for x in cand if x in ya or prio(qs[x]) <= 1]   # las de examen y cuestionario entran siempre (05-12-2026)
             rnd.shuffle(cand)
             cand.sort(key=lambda x: (prio(qs[x]), 0 if qs[x]["topicBase"].startswith("📝") else 1, 0 if x in (p.get("tema") or {}) else 1))
             por_img, tomadas = {}, []
