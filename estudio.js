@@ -205,6 +205,7 @@
         if (acc === "prog") abrirPrograma(b.getAttribute("data-a"));
         else if (acc === "plan") accionPlan(b);
         else if (acc === "abrir") abrir(n);
+        else if (acc === "rapido") abrirRapido(null);
         else if (acc === "rep") repasoInteligente(n);
         else if (acc === "tutor") Tutor.abrir(null);
         else if (acc === "sel-todas" || acc === "sel-caen") bateriaVarios(acc === "sel-caen");
@@ -255,6 +256,7 @@
       h += '<button class="est-sig" data-est="abrir" data-n="' + sig.tema + '">▶️ ' + (ss && ss.paso ? "Seguir con" : "Estudiar") + " " + (sig.etiqueta || "el Tema " + sig.tema) + " · " + esc(sig.titulo) + ' <span class="sub">(' + (sig.minutos || "?") + " min)</span></button>";
     }
     planes.forEach(function (x) { h += planHTML(x, false); });
+    if (rapido && rapido.temas) h += '<button class="est-sig est-rap" data-est="rapido">⚡ Repaso rápido · el 80/20 de ' + Object.keys(rapido.temas).length + ' temas <span class="sub">(lo que resuelve la mayoría de las preguntas, para la semana del examen)</span></button>';
     h += cuadroRepasos(lista);
     h += '<p class="est-ayuda">Un tema por sesión: lee por apartados, responde antes y después de cada uno, y termina con la batería del tema. 🔥 = cuánto cae en examen · 📝 = las que más caen (exámenes de otros años y lo que el profesor dijo que cae).</p>';
     if (window.Entrenador && window.Entrenador.fuentesHTML) h += window.Entrenador.fuentesHTML();
@@ -303,6 +305,60 @@
       App.beginSession(porPrioridad(qs), "estudio");
       botonTutorQuiz();
     });
+  }
+
+  // ------------------------------------------------------------------ repaso rápido (80/20)
+  // estudio/<clave>/rapido.json: {titulo?, intro?, temas: {n: {t30, puntos:[{txt, ids}], recordar[], examen[], cifras:[[t,dato,qué]]}}}
+  // Una página con el 20 % de cada tema que resuelve la mayoría de las preguntas (Santi, 06-12-2026).
+  var rapido = null;
+  function cargarRapido() { return pedir("rapido.json").then(function (d) { rapido = d; return d; }).catch(function () { rapido = null; }); }
+  function idsRapido(f) { var v = {}, l = []; (f.puntos || []).forEach(function (p) { (p.ids || []).forEach(function (id) { if (!v[id] && BY_ID.has(id)) { v[id] = 1; l.push(id); } }); }); return l; }
+  function abrirRapido(n) {
+    vista = { rapido: true, n: n };
+    mostrar(true);
+    pintar();
+    if (n != null) { var d = document.getElementById("rap-" + n); if (d) { d.open = true; d.scrollIntoView(); } }
+  }
+  function pintarRapido() {
+    var ets = (indice.temas || []).filter(function (e) { return rapido.temas[e.tema]; });
+    var todas = [];
+    ets.forEach(function (e) { idsRapido(rapido.temas[e.tema]).forEach(function (id) { if (todas.indexOf(id) < 0) todas.push(id); }); });
+    var h = '<div class="est-pag est-rap-pag"><div class="est-top"><button class="est-salir" data-acc="salir">← Salir</button><div class="est-tit">⚡ ' + esc(rapido.titulo || "Repaso rápido · el 80/20 de cada tema") + "</div></div>";
+    h += md(rapido.intro || "Cada tema en una ficha: **el tema en 30 segundos**, los puntos que resuelven la mayoría de las preguntas de examen (con las preguntas que los comprueban), cómo recordarlo, cómo lo pregunta el profesor y las cifras. Para la semana del examen, después de haber estudiado los temas.");
+    h += '<div class="est-botones"><button data-acc="rq" data-n="all">▶️ Todas las preguntas del 80/20 (' + todas.length + ')</button><button data-acc="rtodos">📖 Desplegar todos</button></div>';
+    ets.forEach(function (e) {
+      var f = rapido.temas[e.tema], ids = idsRapido(f);
+      h += '<details class="est-rap" id="rap-' + e.tema + '"' + (vista.n === e.tema ? " open" : "") + '><summary><span class="n">' + esc(corto(e)) + "</span> " + esc(e.titulo) + ' <span class="sub">' + fuego(e.peso) + "</span></summary>";
+      if (f.t30) h += '<div class="est-caja asi"><b>🗺️ El tema en 30 segundos</b>' + md(f.t30) + "</div>";
+      if (f.puntos && f.puntos.length) h += '<div class="est-rap-b"><b>⚡ Lo que más se pregunta</b><ol>' + f.puntos.map(function (p) {
+        var v = (p.ids || []).filter(function (id) { return BY_ID.has(id); });
+        return "<li>" + md(p.txt) + (v.length ? ' <button class="est-mini-b" data-acc="rq" data-ids="' + v.join(",") + '">✓ Comprobar (' + v.length + ")</button>" : "") + "</li>";
+      }).join("") + "</ol></div>";
+      if (f.recordar && f.recordar.length) h += '<div class="est-rap-b"><b>💡 Para recordarlo</b><ul>' + f.recordar.map(function (x) { return "<li>" + md(x) + "</li>"; }).join("") + "</ul></div>";
+      if (f.examen && f.examen.length) h += '<div class="est-rap-b"><b>🎯 En el examen</b><ul>' + f.examen.map(function (x) { return "<li>" + md(x) + "</li>"; }).join("") + "</ul></div>";
+      if (f.cifras && f.cifras.length) h += '<div class="est-rap-b"><b>🔢 Cifras</b><table class="est-rap-t"><tr><th>Término</th><th>Dato</th><th>Qué es</th></tr>' + f.cifras.map(function (r) { return "<tr><td>" + esc(r[0]) + "</td><td><b>" + esc(r[1]) + "</b></td><td>" + esc(r[2] || "") + "</td></tr>"; }).join("") + "</table></div>";
+      h += '<div class="est-botones">' + (ids.length ? '<button data-acc="rq" data-n="' + e.tema + '">▶️ Las preguntas de esta ficha (' + ids.length + ")</button>" : "") + '<button data-acc="rabrir" data-n="' + e.tema + '">📖 Abrir el tema completo</button></div></details>';
+    });
+    h += '<div class="est-botones"><button data-acc="salir">← Salir</button></div></div>';
+    pantalla().innerHTML = h;
+  }
+  function clicRapido(b) {
+    var acc = b.getAttribute("data-acc");
+    if (acc === "salir") return salir();
+    if (acc === "rtodos") { var ds = document.querySelectorAll("#estudio-screen details.est-rap"), abrir2 = [].some.call(ds, function (d) { return !d.open; }); [].forEach.call(ds, function (d) { d.open = abrir2; }); b.textContent = abrir2 ? "📕 Plegar todos" : "📖 Desplegar todos"; return; }
+    if (acc === "rabrir") return abrir(+b.getAttribute("data-n"));
+    if (acc !== "rq") return;
+    var ids, n = b.getAttribute("data-n");
+    if (b.getAttribute("data-ids")) ids = b.getAttribute("data-ids").split(",").map(Number);
+    else if (n === "all") { ids = []; Object.keys(rapido.temas).forEach(function (k) { idsRapido(rapido.temas[k]).forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); }); }); }
+    else ids = idsRapido(rapido.temas[n] || {});
+    var qs = ids.map(function (id) { return BY_ID.get(id); }).filter(Boolean);
+    if (!qs.length) return alert("Esta ficha aún no tiene preguntas.");
+    vista = null;
+    var panEst = document.getElementById("estudio-screen"); if (panEst) panEst.classList.add("hidden");
+    temaBateria = n && n !== "all" ? +n : null;
+    App.beginSession(porPrioridad(qs), "estudio");
+    botonTutorQuiz();
   }
 
   // ------------------------------------------------------------------ pantalla
@@ -484,6 +540,7 @@
   // ----- pintar el paso actual
   function pintar() {
     if (!vista) return;
+    if (vista.rapido) return pintarRapido();
     if (vista.prog) return pintarPrograma();
     var t = vista.t, s = est(vista.n), p = vista.pasos[s.paso], tot = vista.pasos.length;
     var h = '<div class="est-top"><button class="est-salir" data-acc="salir">← Salir</button><div class="est-tit">' + esc(nombre(t)) + " · " + esc(t.titulo) + "</div>" +
@@ -507,6 +564,7 @@
         [cc.ex ? cc.ex + " de exámenes de otros años" + (cc.rep ? " (" + cc.rep + " repetidas en varias convocatorias)" : "") : "", cc.cae ? "🔴 " + cc.cae + " sobre lo que el profesor dijo que cae" : ""].filter(Boolean).join(" · ") +
         ". " + (cc.sinVer === cc.n ? "Aún no has hecho ninguna." : "Te faltan " + cc.sinVer + " por ver y fallas " + cc.falladas + ".") + "</p>" +
         '<div class="est-botones"><button data-acc="bat-ex">▶️ Hacer primero las que más caen (' + cc.n + ")</button></div></div>";
+      if (rapido && rapido.temas && rapido.temas[vista.n]) h += '<div class="est-caja est-rap-caja"><b>⚡ Repaso rápido</b><p>El 20 % de este tema que resuelve la mayoría de las preguntas, en una página: para repasar la víspera.</p><div class="est-botones"><button data-acc="rapido">⚡ Ver el 80/20 de este tema</button></div></div>';
       h += cajaConfusiones(confusionesTema(vista.n), true);
       h += '<ol class="est-indice">' + t.secciones.map(function (x, i) { var ok = notaSeccion(s, t, i); return '<li><button data-acc="ir" data-i="' + (i + 1) + '">' + esc(x.titulo) + "</button> " + fuego(x.peso) + (esNueva(i) ? ' <span class="est-nuevo">🆕 cambiado</span>' : "") + (ok === 1 ? ' <span class="est-ok">✓ hecho</span>' : ok === 0 ? ' <span class="est-flojo">✓ hecho · repásalo</span>' : "") + "</li>"; }).join("") + "</ol>";
       if (s.notas && s.notas.length) h += '<details class="est-caja notas" open><summary><b>🗂️ Tus notas del tutor</b> <span class="sub">(' + s.notas.length + ")</span></summary>" + s.notas.map(function (x, i) { return '<div class="est-nota">' + pintarRespuesta(x) + '<button class="est-mini-b" data-acc="borra-nota" data-i="' + i + '">Quitar</button></div>'; }).join("") + "</details>";
@@ -699,7 +757,9 @@
   function clic(ev) {
     var b = ev.target.closest("button");
     if (!b || !vista) return;
+    if (vista.rapido) return clicRapido(b);
     if (vista.prog) return clicPrograma(b);
+    if (b.getAttribute("data-acc") === "rapido") return abrirRapido(vista.n);
     var s = est(vista.n);
     marcarDia(vista.n);
     if (b.hasAttribute("data-o")) {
@@ -1489,6 +1549,7 @@
     ".est-fase.act{border-left-color:var(--accent)} .est-fase.hecha{border-left-color:var(--success)} .est-fase-c{flex:1;min-width:0} .est-fase-c .sub{display:block;margin-top:2px}",
     ".est-fase-b{display:block;height:5px;margin-top:6px;border-radius:3px;background:var(--border);overflow:hidden} .est-fase-b span{display:block;height:100%;background:var(--accent)} .est-fase-b .cie{background:var(--warning)} .est-fase-b .sim{background:var(--success)}",
     ".est-fase button,.est-plan .est-botones button{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:7px 12px;cursor:pointer;white-space:nowrap} .est-fase button:hover{border-color:var(--accent)} .est-fase.act button{background:var(--accent);color:#04120c;border-color:var(--accent);font-weight:700}",
+    ".est-rap{margin:8px 0;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface)} .est-rap summary{cursor:pointer;font-weight:700} .est-rap summary .n{color:var(--accent)} .est-rap-b{margin:10px 0} .est-rap-b ol,.est-rap-b ul{margin:6px 0;padding-left:22px} .est-rap-b li{margin:4px 0} .est-rap-t{border-collapse:collapse;width:100%;font-size:.88rem} .est-rap-t td,.est-rap-t th{border:1px solid var(--border);padding:4px 6px;text-align:left;vertical-align:top} .est-sig.est-rap{background:linear-gradient(90deg,#f59e0b,#ea580c);color:#111}",
     ".est-plan-reglas{margin-top:8px;font-size:.86rem;color:var(--text2)} .est-plan-reglas summary{cursor:pointer} .est-plan-reglas ol{margin:6px 0 0;padding-left:20px} .est-diario-n{margin:6px 0;padding:6px 8px;border-left:2px solid var(--border)}",
     ".est-plan-nota{margin-top:10px;font-size:.9rem;color:var(--text)} .est-plan-diario{margin:10px auto;max-width:640px;text-align:left;font-size:.9rem} .est-plan-diario textarea{display:block;width:100%;margin:6px 0;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:8px;padding:8px;font:inherit}",
     ".est-plan-diario button{background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:6px 12px;cursor:pointer}",
@@ -1757,6 +1818,7 @@
     (indice.temas || []).forEach(function (e) { if (_d.t[e.tema] || hayParc) cargarTema(e.tema).then(function () { pintarPortada(); pintarSalaPlan(); }).catch(function () {}); });
     pintarPortada(); pintarSalaPlan();
     cargarPlanes().then(function () { if (planes.length) { pintarPortada(); if (vista) pintar(); } });
+    cargarRapido().then(function () { if (rapido) pintarPortada(); });
     setTimeout(irPorEnlace, 300);
   }).catch(function () { /* esta plataforma aún no tiene sala de estudio */ });
 
