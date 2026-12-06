@@ -25,7 +25,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   const E = w.Estudio, idx = E.indice();
   const g = ((idx && idx.programas) || []).filter((x) => x.plan)[0];
   if (!g) { console.log("· " + pag + " no tiene ningún programa con plan; nada que probar"); return; }
-  const prog = JSON.parse(fs.readFileSync(path.join(raiz, "estudio", pag.replace(/^plataforma_(.*)\.html$/, "$1").replace("histologia2.1", "histo21"), g.archivo), "utf8"));
+  const prog = JSON.parse(fs.readFileSync(path.join(raiz, "estudio", pag.replace(/^plataforma_(.*)\.html$/, "$1").replace("histologia2.1", "histo21").replace("anatomia3", "anat3"), g.archivo), "utf8"));
   const ids = new Set([].concat(...prog.examenes));
   const sc = prog.plan.simulacro;
   const home = () => d.getElementById("estudio-home");
