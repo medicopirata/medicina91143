@@ -443,6 +443,12 @@
         <span class="title">Combinar repaso</span>
         <span class="desc">Falladas, marcadas y/o difíciles</span>
       </button>
+      <button class="mode-btn" id="btn-examflag" onclick="App.startExamFlagged()">
+        <span class="icon">📝</span>
+        <span class="title">Exámenes marcados</span>
+        <span class="desc" id="examflag-desc">Todas las preguntas de los bancos con la casilla EXAMEN</span>
+        <span class="desc" id="examflag-sub" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"></span>
+      </button>
       <button class="mode-btn" id="btn-cards" onclick="App.startCards()">
         <span class="icon">🃏</span>
         <span class="title">Tarjetas</span>
@@ -1176,6 +1182,44 @@ const App = {
     document.getElementById('btn-failed').classList.toggle('disabled', failedCount === 0);
     document.getElementById('btn-marked').classList.toggle('disabled', marked === 0);
     document.getElementById('btn-hard').classList.toggle('disabled', hard === 0);
+    this.refreshExamFlagged();
+  },
+
+  // Recopilatorio de los bancos marcados con la casilla EXAMEN (06-12-2026): se calcula con las marcas
+  // de cada momento, sin repetidas; cuenta las que faltan y las falladas.
+  examFlaggedPool() {
+    const fl = State.data.topicFlags || {};
+    const temas = new Set(Object.keys(fl).filter(t => fl[t] && fl[t].e));
+    return { temas, qs: sinRepetidas(ALL_QUESTIONS.filter(q => temas.has(q.topic))) };
+  },
+  refreshExamFlagged() {
+    const el = document.getElementById('examflag-desc'), bt = document.getElementById('btn-examflag');
+    if (!el || !bt) return;
+    const { temas, qs } = this.examFlaggedPool();
+    const st = id => State.data.qs[id];
+    const sin = qs.filter(q => { const s = st(q.id); return !s || !s.a; }).length;
+    const mal = qs.filter(q => { const s = st(q.id); return s && s.a && isFailed(s); }).length;
+    el.textContent = qs.length
+      ? `${temas.size} bancos · ${qs.length} preguntas · faltan ${sin} · falladas ${mal}`
+      : 'Marca la casilla EXAMEN en los bancos que quieras juntar';
+    bt.classList.toggle('disabled', qs.length === 0);
+    const sub = document.getElementById('examflag-sub');
+    if (sub) {
+      const chip = (k, txt) => `<span role="button" tabindex="0" class="discard" style="opacity:1" onclick="event.stopPropagation();App.startExamFlagged('${k}')">${txt}</span>`;
+      sub.innerHTML = (sin && sin < qs.length ? chip('sin', `⏭️ Las que faltan (${sin})`) : '') + (mal ? chip('mal', `❌ Las falladas (${mal})`) : '');
+    }
+  },
+  startExamFlagged(cual) {
+    let { qs } = this.examFlaggedPool();
+    const st = id => State.data.qs[id];
+    if (cual === 'sin') qs = qs.filter(q => { const s = st(q.id); return !s || !s.a; });
+    if (cual === 'mal') qs = qs.filter(q => isFailed(st(q.id)));
+    if (!qs.length) { alert('Marca primero la casilla EXAMEN en algún banco.'); return; }
+    const shuffleQ = document.getElementById('chk-shuffle').checked;
+    const limit = parseInt(document.getElementById('sel-limit').value) || 0;
+    let pool = shuffleQ ? shuffle(qs) : qs.slice();
+    if (limit > 0 && limit < pool.length) pool = pool.slice(0, limit);
+    this.beginSession(pool, 'topic');
   },
 
   // ----- Sesión guardada (reanudar) -----
@@ -1343,6 +1387,7 @@ const App = {
     f.t = Date.now(); // se conserva aunque quede sin banderas, para que la nube no las reviva
     saveData();
     this.renderTopicsGrid();
+    this.refreshExamFlagged();
   },
 
   // ----- Modos de inicio -----
