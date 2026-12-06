@@ -325,7 +325,7 @@
     ets.forEach(function (e) { idsRapido(rapido.temas[e.tema]).forEach(function (id) { if (todas.indexOf(id) < 0) todas.push(id); }); });
     var h = '<div class="est-pag est-rap-pag"><div class="est-top"><button class="est-salir" data-acc="salir">← Salir</button><div class="est-tit">⚡ ' + esc(rapido.titulo || "Repaso rápido · el 80/20 de cada tema") + "</div></div>";
     h += md(rapido.intro || "Cada tema en una ficha: **el tema en 30 segundos**, los puntos que resuelven la mayoría de las preguntas de examen (con las preguntas que los comprueban), cómo recordarlo, cómo lo pregunta el profesor y las cifras. Para la semana del examen, después de haber estudiado los temas.");
-    h += '<div class="est-botones"><button data-acc="rq" data-n="all">▶️ Todas las preguntas del 80/20 (' + todas.length + ')</button><button data-acc="rtodos">📖 Desplegar todos</button></div>';
+    h += '<div class="est-botones"><button data-acc="rq" data-n="all">▶️ Todas las preguntas del 80/20 (' + todas.length + ')</button>' + botonesSeguir(todas, "del 80/20") + '<button data-acc="rtodos">📖 Desplegar todos</button></div>';
     ets.forEach(function (e) {
       var f = rapido.temas[e.tema], ids = idsRapido(f);
       h += '<details class="est-rap" id="rap-' + e.tema + '"' + (vista.n === e.tema ? " open" : "") + '><summary><span class="n">' + esc(corto(e)) + "</span> " + esc(e.titulo) + ' <span class="sub">' + fuego(e.peso) + "</span></summary>";
@@ -337,10 +337,20 @@
       if (f.recordar && f.recordar.length) h += '<div class="est-rap-b"><b>💡 Para recordarlo</b><ul>' + f.recordar.map(function (x) { return "<li>" + md(x) + "</li>"; }).join("") + "</ul></div>";
       if (f.examen && f.examen.length) h += '<div class="est-rap-b"><b>🎯 En el examen</b><ul>' + f.examen.map(function (x) { return "<li>" + md(x) + "</li>"; }).join("") + "</ul></div>";
       if (f.cifras && f.cifras.length) h += '<div class="est-rap-b"><b>🔢 Cifras</b><table class="est-rap-t"><tr><th>Término</th><th>Dato</th><th>Qué es</th></tr>' + f.cifras.map(function (r) { return "<tr><td>" + esc(r[0]) + "</td><td><b>" + esc(r[1]) + "</b></td><td>" + esc(r[2] || "") + "</td></tr>"; }).join("") + "</table></div>";
-      h += '<div class="est-botones">' + (ids.length ? '<button data-acc="rq" data-n="' + e.tema + '">▶️ Las preguntas de esta ficha (' + ids.length + ")</button>" : "") + '<button data-acc="rabrir" data-n="' + e.tema + '">📖 Abrir el tema completo</button></div></details>';
+      h += '<div class="est-botones">' + (ids.length ? '<button data-acc="rq" data-n="' + e.tema + '">▶️ Las preguntas de esta ficha (' + ids.length + ")</button>" + botonesSeguir(ids, "") : "") + '<button data-acc="rabrir" data-n="' + e.tema + '">📖 Abrir el tema completo</button></div></details>';
     });
     h += '<div class="est-botones"><button data-acc="salir">← Salir</button></div></div>';
     pantalla().innerHTML = h;
+  }
+  // 06-12-2026 (Santi): seguir con las que faltan y repetir las falladas de una lista de preguntas.
+  // «Falladas» = la última vez que se respondió, mal; «faltan» = nunca respondidas.
+  function botonesSeguir(ids, de) {
+    var fall = [], falt = [];
+    ids.forEach(function (id) { var r = ultimaRespuesta(id); if (r === false) fall.push(id); else if (r === null) falt.push(id); });
+    var h = "";
+    if (falt.length && falt.length < ids.length) h += '<button data-acc="rq" data-ids="' + falt.join(",") + '">⏭️ Las que faltan ' + de + " (" + falt.length + ")</button>";
+    if (fall.length) h += '<button data-acc="rq" data-ids="' + fall.join(",") + '">❌ Las falladas ' + de + " (" + fall.length + ")</button>";
+    return h;
   }
   function clicRapido(b) {
     var acc = b.getAttribute("data-acc");
@@ -1812,6 +1822,27 @@
     var caja = document.getElementById("estudio-home");
     if (caja) { caja.open = true; caja.scrollIntoView({ behavior: "smooth" }); }
   }
+  // ⏸ Pausar (06-12-2026, Santi): salir del test sin terminarlo. La sesión ya se guarda tras cada
+  // respuesta; aquí se guarda también la posición y se vuelve a la portada, donde «Continuar» la retoma.
+  (function botonPausa() {
+    var bar = document.querySelector("#quiz-screen .quiz-actions");
+    if (!bar || document.getElementById("est-pausa")) return;
+    var b = document.createElement("button");
+    b.id = "est-pausa"; b.className = "btn btn-outline btn-sm"; b.textContent = "⏸ Pausar";
+    b.title = "Salir sin terminar: la sesión queda guardada y se sigue con «Continuar» en la portada";
+    b.addEventListener("click", function () {
+      if (!State.session) return;
+      App.saveSession();
+      var f = document.getElementById("est-fuera"); if (f) f.remove();
+      App.goHome();
+      if (App.refreshResumeCard) App.refreshResumeCard();
+      botonTutorQuiz();
+      var c = document.getElementById("btn-resume"); if (c && c.scrollIntoView) c.scrollIntoView({ block: "center" });
+    });
+    var fin = bar.querySelector("[onclick*=finishQuiz]");
+    bar.insertBefore(b, fin || null);
+  })();
+
   cargarIndice().then(function () {
     // Se cargan en segundo plano los temas empezados, para saber cómo va su batería
     var hayParc = !!parcialObjetivo();
