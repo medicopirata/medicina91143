@@ -95,7 +95,33 @@
     "#aspecto-panel button.act{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}",
     "#aspecto-panel label{display:flex;gap:8px;align-items:center;margin:6px 0;cursor:pointer;font-size:.86rem} #aspecto-panel input{accent-color:var(--accent)}",
     "#aspecto-panel .muestra{display:inline-block;width:12px;height:12px;border-radius:3px;background:var(--accent);vertical-align:-1px;margin-right:2px}",
-    "body.en-quiz #aspecto-btn,body.en-quiz #aspecto-panel{display:none}"
+    "body.en-quiz #aspecto-btn,body.en-quiz #aspecto-panel{display:none}",
+    // Pantalla de preguntas (06-12-2026, pedido por Santi): letra más grande y, en pantalla ancha,
+    // la ficha de la pregunta (número, tema, de dónde sale, marcar, apuntes) a la izquierda y
+    // la pregunta usando el resto del ancho. En el móvil todo sigue en una columna, en el orden de siempre.
+    "#q-card{display:flex;flex-direction:column}#q-ficha,#q-cuerpo{display:contents}",
+    "#q-card .q-note-area{order:1}#q-card .q-footer{order:2}",
+    ".q-text{font-size:1.2rem;line-height:1.55}.opt-btn{font-size:1.05rem;line-height:1.45}.explanation{font-size:.98rem}",
+    "@media (min-width:1100px){",
+    ".quiz-main{padding:24px 32px}",
+    "#q-card{display:grid;grid-template-columns:minmax(240px,300px) minmax(0,1fr);gap:0 30px;align-items:start;max-width:1560px;padding:32px 36px}",
+    "#q-ficha{display:flex;flex-direction:column;gap:12px;position:sticky;top:0}",
+    "#q-cuerpo{display:block;min-width:0;align-self:stretch;border-left:1px solid var(--border);padding-left:34px}",
+    "#q-ficha .q-meta{flex-direction:column;align-items:flex-start;gap:10px;margin:0}",
+    "#q-ficha .q-num{font-size:.95rem;font-weight:600;color:var(--text)}#q-ficha .q-topic-tag{font-size:.82rem}",
+    "#q-ficha .q-mark-btn{margin-left:0}#q-ficha #q-origen{font-size:.9rem;margin:0;line-height:1.4}#q-ficha #q-coach{font-size:.86rem;margin:0}",
+    "#q-ficha .q-note-area{margin-top:4px}#q-ficha .q-note-input{min-height:120px}",
+    ".q-text{font-size:1.5rem;line-height:1.5;margin-bottom:28px}",
+    ".options{gap:12px}.opt-btn{font-size:1.22rem;padding:17px 22px;border-radius:10px}",
+    ".explanation{font-size:1.06rem;padding:16px 20px}",
+    // Con foto: la foto a la izquierda y las opciones a su lado, sin tener que bajar.
+    "#q-cuerpo:has(#q-image-wrap:not(.hidden)){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:0 28px;align-items:start}",
+    "#q-cuerpo:has(#q-image-wrap:not(.hidden))>*{grid-column:1/-1}",
+    "#q-cuerpo:has(#q-image-wrap:not(.hidden))>.q-text{grid-row:1}",
+    "#q-cuerpo:has(#q-image-wrap:not(.hidden))>#q-image-wrap{grid-column:1;grid-row:2;margin:0!important}",
+    "#q-cuerpo:has(#q-image-wrap:not(.hidden))>.options{grid-column:2;grid-row:2}",
+    "#q-image{max-width:100%;margin:0 auto}",
+    "}"
   ].join("");
 
   // ------------------------------------------------------------------ panel
@@ -155,6 +181,38 @@
     sb.classList.toggle("collapsed", State.sidebarHidden);
   }
 
+  // ------------------------------------------------------------------ ficha de la pregunta
+  // Separa la tarjeta en dos cajas: #q-ficha (lo que describe la pregunta) y #q-cuerpo (la
+  // pregunta). Los demás scripts insertan con q-text.parentNode, así que caen en el cuerpo; el
+  // origen («Salió en examen…») y el aviso del entrenador se pasan a la ficha al aparecer.
+  var A_FICHA = ["q-origen", "q-coach"];
+  function montarFicha() {
+    var card = document.getElementById("q-card");
+    if (!card || document.getElementById("q-ficha")) return;
+    var ficha = document.createElement("div"), cuerpo = document.createElement("div");
+    ficha.id = "q-ficha"; cuerpo.id = "q-cuerpo";
+    var meta = card.querySelector(".q-meta"), notas = card.querySelector(".q-note-area");
+    Array.prototype.slice.call(card.children).forEach(function (n) {
+      if (n !== meta && n !== notas) cuerpo.appendChild(n);
+    });
+    if (meta) ficha.appendChild(meta);
+    if (notas) ficha.appendChild(notas);
+    card.appendChild(ficha); card.appendChild(cuerpo);
+    function recolocar() {
+      A_FICHA.forEach(function (id, k) {
+        var el = document.getElementById(id);
+        if (!el || el.parentNode === ficha) return;
+        var antes = null;   // tras la ficha de datos y en orden: origen, aviso, apuntes
+        for (var j = k + 1; j < A_FICHA.length && !antes; j++) {
+          var o = document.getElementById(A_FICHA[j]); if (o && o.parentNode === ficha) antes = o;
+        }
+        ficha.insertBefore(el, antes || notas || null);
+      });
+    }
+    recolocar();
+    if (window.MutationObserver) new MutationObserver(recolocar).observe(cuerpo, { childList: true });
+  }
+
   // ------------------------------------------------------------------ portada por grupos
   var GRUPOS = [
     { id: "practicar", titulo: "🎯 Practicar", sub: "preguntas nuevas, simulacro y temas",
@@ -204,6 +262,7 @@
   aplicar();
   function iniciar() {
     montarPanel();
+    montarFicha();
     ordenarPortada();
     plegarIndice();
     var home = document.getElementById("home-screen"), quiz = document.getElementById("quiz-screen");
