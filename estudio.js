@@ -206,6 +206,7 @@
         else if (acc === "plan") accionPlan(b);
         else if (acc === "abrir") abrir(n);
         else if (acc === "rapido") abrirRapido(null);
+        else if (acc === "bp") abrirBP();
         else if (acc === "rep") repasoInteligente(n);
         else if (acc === "tutor") Tutor.abrir(null);
         else if (acc === "sel-todas" || acc === "sel-caen") bateriaVarios(acc === "sel-caen");
@@ -257,6 +258,7 @@
     }
     planes.forEach(function (x) { h += planHTML(x, false); });
     if (rapido && rapido.temas) h += '<button class="est-sig est-rap" data-est="rapido">⚡ Repaso rápido · el 80/20 de ' + Object.keys(rapido.temas).length + ' temas <span class="sub">(lo que resuelve la mayoría de las preguntas, para la semana del examen)</span></button>';
+    h += botonSalaBP();
     h += cuadroRepasos(lista);
     h += '<p class="est-ayuda">Un tema por sesión: lee por apartados, responde antes y después de cada uno, y termina con la batería del tema. 🔥 = cuánto cae en examen · 📝 = las que más caen (exámenes de otros años y lo que el profesor dijo que cae).</p>';
     if (window.Entrenador && window.Entrenador.fuentesHTML) h += window.Entrenador.fuentesHTML();
@@ -552,6 +554,7 @@
     if (!vista) return;
     if (vista.rapido) return pintarRapido();
     if (vista.prog) return pintarPrograma();
+    if (vista.bp) return pintarBP();
     var t = vista.t, s = est(vista.n), p = vista.pasos[s.paso], tot = vista.pasos.length;
     var h = '<div class="est-top"><button class="est-salir" data-acc="salir">← Salir</button><div class="est-tit">' + esc(nombre(t)) + " · " + esc(t.titulo) + "</div>" +
       '<div class="est-barra"><div style="width:' + Math.round(s.paso * 100 / (tot - 1)) + '%"></div></div>' +
@@ -769,6 +772,7 @@
     if (!b || !vista) return;
     if (vista.rapido) return clicRapido(b);
     if (vista.prog) return clicPrograma(b);
+    if (vista.bp) return clicBP(b);
     if (b.getAttribute("data-acc") === "rapido") return abrirRapido(vista.n);
     var s = est(vista.n);
     marcarDia(vista.n);
@@ -1047,6 +1051,165 @@
     } catch (e) { console.warn("estudio", e); }
     return r;
   };
+
+  // ------------------------------------------------------------------ batería por bloques y prácticas
+  // estudio/<clave>/bateria.json (en Histología lo hace tools/histo21_bateria_bloques_practicas.py):
+  // {titulo, intro, tam, partes: [{t, k, grupos: [{n, ids, alias?: {id: [copias]}}]}]}.
+  // Santi, 07-12-2026: «prepárame una batería que incluya todas esas preguntas y déjala a mano y a la
+  // vista cerca de repasos» (preguntas por bloques e imágenes por prácticas). Se recorre grupo a grupo:
+  // «⏭️ Seguir» lanza las siguientes que faltan (nunca respondidas, en el orden del archivo, de tam en tam)
+  // y «❌ Falladas», las que la última vez salieron mal. Una pregunta cuenta como hecha si se respondió
+  // en cualquier modo, ella o una copia suya quitada por repetida (alias).
+  var bp = null, bpActiva = false;
+  function cargarBP() {
+    if (bp) return Promise.resolve(bp);
+    return pedir("bateria.json").then(function (d) { bp = d && Array.isArray(d.partes) ? d : null; return bp; }, function () { bp = null; return null; });
+  }
+  // true (bien), false (mal) o null (nunca), mirando la pregunta y sus copias: manda la respuesta más reciente
+  function estadoBP(id, alias) {
+    var mejor = null, tMejor = -1;
+    [id].concat(alias || []).forEach(function (x) {
+      var r = ultimaRespuesta(x);
+      if (r === null) return;
+      var s = State.data.qs[x], h = Array.isArray(s.h) && s.h.length ? s.h[s.h.length - 1] : null, t = h ? h[0] : 0;
+      if (t >= tMejor) { tMejor = t; mejor = r; }
+    });
+    return mejor;
+  }
+  function cuentaBP(g) {
+    var c = { n: g.ids.length, bien: 0, mal: 0, falt: [], fall: [] }, al = g.alias || {};
+    g.ids.forEach(function (id) {
+      var r = estadoBP(id, al[id]);
+      if (r === null) c.falt.push(id); else if (r) c.bien++; else { c.mal++; c.fall.push(id); }
+    });
+    return c;
+  }
+  function cuentaParteBP(pt) {
+    var c = { n: 0, bien: 0, mal: 0, falt: 0, sig: -1, fall: [] };
+    pt.grupos.forEach(function (g, j) {
+      var x = cuentaBP(g);
+      c.n += x.n; c.bien += x.bien; c.mal += x.mal; c.falt += x.falt.length; c.fall = c.fall.concat(x.fall);
+      if (c.sig < 0 && x.falt.length) c.sig = j;
+    });
+    return c;
+  }
+  function cuentaTotalBP() {
+    var t = { n: 0, falt: 0, mal: 0 };
+    (bp ? bp.partes : []).forEach(function (pt) { var c = cuentaParteBP(pt); t.n += c.n; t.falt += c.falt; t.mal += c.mal; });
+    return t;
+  }
+  function abrirBP() {
+    cargarBP().then(function (d) {
+      if (!d) return alert("Esta asignatura aún no tiene batería por bloques y prácticas.");
+      vista = { bp: true };
+      mostrar(true);
+      pintar();
+    });
+  }
+  function barraBP(c) {
+    return '<span class="est-mini" style="display:block;margin-top:6px" title="' + c.bien + " bien · " + c.mal + " falladas · " + (c.n - c.bien - c.mal) + ' sin hacer"><span style="width:' + Math.round((c.bien + c.mal) * 100 / (c.n || 1)) + '%"></span></span>';
+  }
+  function pintarBP() {
+    var tam = bp.tam || 40, tot = cuentaTotalBP();
+    var h = '<div class="est-top"><button class="est-salir" data-acc="salir">← Salir</button><div class="est-tit">🧩 ' + esc(bp.titulo) + "</div></div>";
+    h += '<div class="est-pag"><h2>🧩 ' + esc(bp.titulo) + "</h2>";
+    h += '<div class="est-meta">' + tot.n + " preguntas sin repetidas · faltan " + tot.falt + " · falladas " + tot.mal + "</div>";
+    if (bp.intro) h += '<div class="est-txt">' + md(bp.intro) + "</div>";
+    bp.partes.forEach(function (pt, i) {
+      var c = cuentaParteBP(pt);
+      h += '<h3 style="margin-top:22px">' + esc(pt.t) + ' <span class="sub">· ' + c.n + " preguntas · faltan " + c.falt + " · falladas " + c.mal + "</span></h3>";
+      h += '<div class="est-botones">' + (c.sig >= 0 ? '<button data-acc="bp" data-p="' + i + '" data-g="' + c.sig + '" data-v="sig">⏭️ Seguir donde lo dejé · ' + esc(pt.grupos[c.sig].n) + "</button>" : "") +
+        (c.fall.length ? '<button data-acc="bp" data-p="' + i + '" data-v="fallp">❌ Todas las falladas de ' + esc(pt.t.replace(/^\S+\s/, "").toLowerCase()) + " (" + c.fall.length + ")</button>" : "") + "</div>";
+      h += '<div class="est-pex-lista">';
+      pt.grupos.forEach(function (g, j) {
+        var x = cuentaBP(g), hechas = x.bien + x.mal, pc = hechas ? Math.round(x.bien * 100 / hechas) : 0;
+        h += '<div class="est-pex' + (!x.falt.length ? (pc >= 80 ? " bien" : pc >= 50 ? " medio" : " flojo") : "") + (j === c.sig ? " sig" : "") + '"><div class="est-pex-t"><b>' + esc(g.n) + "</b> · " + x.n + " preguntas" +
+          '<span class="meta">' + (hechas ? hechas + " hechas · " + pc + "% bien · " : "") + "faltan " + x.falt.length + " · falladas " + x.mal + "</span>" + barraBP(x) + "</div>" +
+          '<div class="est-botones" style="margin:0">' +
+          (x.falt.length ? '<button data-acc="bp" data-p="' + i + '" data-g="' + j + '" data-v="sig">⏭️ ' + (x.falt.length < x.n ? "Seguir" : "Empezar") + " (" + Math.min(tam, x.falt.length) + ")</button>" : "") +
+          (x.mal ? '<button data-acc="bp" data-p="' + i + '" data-g="' + j + '" data-v="fall">❌ Falladas (' + x.mal + ")</button>" : "") +
+          (!x.falt.length ? '<button data-acc="bp" data-p="' + i + '" data-g="' + j + '" data-v="azar">🎲 ' + Math.min(tam, x.n) + " al azar</button>" : "") +
+          "</div></div>";
+      });
+      h += "</div>";
+    });
+    h += '<p class="est-ayuda">«⏭️ Seguir» da las ' + tam + " siguientes que nunca has respondido, en orden y sin repetir; con ⏸ Pausar sales y luego sigues. «❌ Falladas» son las que la última vez respondiste mal (en cualquier modo); al acertarlas salen de la lista. Lo que respondes aquí cuenta para el avance, los repasos y el plan como cualquier otra pregunta.</p>";
+    h += '<div class="est-botones"><button data-acc="salir">← Salir</button></div></div>';
+    pantalla().innerHTML = h;
+  }
+  function lanzarBP(p, g, v) {
+    var pt = bp.partes[p], ids = [], tam = bp.tam || 40, gr = g != null && pt ? pt.grupos[g] : null;
+    if (v === "fallp") pt.grupos.forEach(function (x) { ids = ids.concat(cuentaBP(x).fall); });
+    else if (v === "sig") ids = cuentaBP(gr).falt.slice(0, tam);
+    else if (v === "fall") ids = cuentaBP(gr).fall;
+    else if (v === "azar") ids = shuffle(gr.ids.slice()).slice(0, tam);
+    var qs = ids.map(function (id) { return BY_ID.get(id); }).filter(Boolean);
+    if (!qs.length) return alert("No quedan preguntas de ese tipo en este grupo.");
+    vista = null;
+    var panEst = document.getElementById("estudio-screen"); if (panEst) panEst.classList.add("hidden");
+    temaBateria = null; bpActiva = true;
+    // «Seguir» va en orden: las preguntas de una misma foto salen juntas
+    App.beginSession(v === "sig" ? qs : shuffle(qs), "estudio");
+    botonTutorQuiz();
+  }
+  function clicBP(b) {
+    var acc = b.getAttribute("data-acc");
+    if (acc === "salir") return salir();
+    if (acc !== "bp") return;
+    var g = b.getAttribute("data-g");
+    lanzarBP(+b.getAttribute("data-p"), g === null ? null : +g, b.getAttribute("data-v"));
+  }
+  // Al acabar una tanda, un botón para volver a la batería
+  var finBP0 = App.finishQuiz;
+  App.finishQuiz = function () {
+    var r = finBP0.apply(this, arguments);
+    try {
+      var vb = document.getElementById("est-bp-volver"); if (vb) vb.remove();
+      var res = document.getElementById("results-screen");
+      if (bpActiva && res) {
+        bpActiva = false;
+        vb = document.createElement("button");
+        vb.id = "est-bp-volver"; vb.className = "btn btn-primary";
+        vb.textContent = "🧩 Volver a la batería por bloques y prácticas";
+        vb.style.margin = "12px auto"; vb.style.display = "block";
+        vb.addEventListener("click", function () { vb.remove(); abrirBP(); });
+        res.insertBefore(vb, res.firstChild);
+      }
+    } catch (e) { console.warn("estudio", e); }
+    return r;
+  };
+  // Botón en la sala, junto a «🔁 Hoy te conviene repasar»
+  function botonSalaBP() {
+    if (!bp) return "";
+    var t = cuentaTotalBP(), nb = bp.partes.map(function (pt) { return pt.grupos.length + " " + pt.t.replace(/^\S+\s/, "").replace(/^(\S+).*por (\S+)$/, "$2"); }).join(" y ");
+    return '<button class="est-sig est-bp" data-est="bp">🧩 Batería por bloques y prácticas · ' + t.n + ' preguntas <span class="sub">(' + esc(nb) + " · faltan " + t.falt + " · falladas " + t.mal + ")</span></button>";
+  }
+  // Botón en la portada, el primero del grupo «🔁 Repasar» (aspecto.js lo coloca)
+  function botonPortadaBP() {
+    if (!bp) return;
+    var rej = document.querySelector(".mode-grid");
+    if (!rej) return;
+    var bt = document.getElementById("btn-bloqprac");
+    if (!bt) {
+      bt = document.createElement("button");
+      bt.className = "mode-btn accent"; bt.id = "btn-bloqprac";
+      bt.innerHTML = '<span class="icon">🧩</span><span class="title">Batería por bloques y prácticas</span><span class="desc" id="bloqprac-desc"></span><span class="desc" id="bloqprac-sub" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px"></span>';
+      bt.addEventListener("click", function (ev) {
+        var c = ev.target.closest("[data-bpp]");
+        if (c) { ev.stopPropagation(); return lanzarBP(+c.getAttribute("data-bpp"), +c.getAttribute("data-g"), "sig"); }
+        abrirBP();
+      });
+      var due = document.getElementById("btn-due");
+      rej.insertBefore(bt, due || null);
+    }
+    var t = cuentaTotalBP(), txt = t.n + " preguntas sin repetidas · faltan " + t.falt + " · falladas " + t.mal;
+    var d = document.getElementById("bloqprac-desc"); if (d && d.textContent !== txt) d.textContent = txt;
+    var sub = document.getElementById("bloqprac-sub"), chips = bp.partes.map(function (pt, i) {
+      var c = cuentaParteBP(pt);
+      return c.sig >= 0 ? '<span role="button" tabindex="0" class="discard" style="opacity:1" data-bpp="' + i + '" data-g="' + c.sig + '">⏭️ ' + esc(pt.grupos[c.sig].n.split(" · ")[0]) + "</span>" : "";
+    }).join("");
+    if (sub && sub.innerHTML !== chips) sub.innerHTML = chips;
+  }
 
   // ------------------------------------------------------------------ plan por fases
   // Un programa de repaso puede llevar un plan hacia el examen (programa.plan: examen,
@@ -1806,15 +1969,17 @@
   var stats0 = App.updateHomeStats;
   App.updateHomeStats = function () {
     stats0.apply(this, arguments);
-    try { pintarPortada(); pintarSalaPlan(); } catch (e) { console.warn("estudio", e); }
+    try { pintarPortada(); pintarSalaPlan(); botonPortadaBP(); } catch (e) { console.warn("estudio", e); }
   };
   // Enlaces directos desde la portada de la bitácora:
   //   #estudio=9 (tema 9) · #estudio=9.2 (tema 9, apartado 3) · #repaso=9 · #estudio (la sala) · #entrenador
+  //   #bateria (batería por bloques y prácticas, 07-12-2026)
   function irPorEnlace() {
-    var m = String(location.hash).match(/^#(estudio|repaso|entrenador)(?:=(\d+)(?:\.(\d+))?)?$/);
+    var m = String(location.hash).match(/^#(estudio|repaso|entrenador|bateria)(?:=(\d+)(?:\.(\d+))?)?$/);
     if (!m) return;
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
     if (m[1] === "entrenador") { if (window.Entrenador && Entrenador.abrir) Entrenador.abrir(); return; }
+    if (m[1] === "bateria") return abrirBP();
     if (!indice) return;
     var n = m[2] != null ? +m[2] : null, e = n != null && (indice.temas || []).filter(function (x) { return x.tema === n; })[0];
     if (m[1] === "repaso" && e) return repasoInteligente(n);
@@ -1850,6 +2015,7 @@
     pintarPortada(); pintarSalaPlan();
     cargarPlanes().then(function () { if (planes.length) { pintarPortada(); if (vista) pintar(); } });
     cargarRapido().then(function () { if (rapido) pintarPortada(); });
+    cargarBP().then(function () { if (bp) { pintarPortada(); botonPortadaBP(); } });
     setTimeout(irPorEnlace, 300);
   }).catch(function () { /* esta plataforma aún no tiene sala de estudio */ });
 
@@ -1871,5 +2037,5 @@
     (r.medias || []).forEach(function (e) { marca(e, 1); });
     return m;
   }
-  window.Estudio = { abrir: abrir, bateria: bateria, bancosSala: bancosSala, repaso: repasoInteligente, queRepasar: queRepasar, resumen: resumenSala, texto: salaTexto, diaSala: diaSala, entraTema: entraTema, filas: salaFilas, pintarPlan: pintarSalaPlan, tutor: Tutor, ubicar: ubicar, indice: function () { return indice; }, _datos: function () { return _d; } };
+  window.Estudio = { abrir: abrir, bateria: bateria, bancosSala: bancosSala, repaso: repasoInteligente, queRepasar: queRepasar, resumen: resumenSala, texto: salaTexto, diaSala: diaSala, entraTema: entraTema, filas: salaFilas, pintarPlan: pintarSalaPlan, tutor: Tutor, ubicar: ubicar, bateriaBP: abrirBP, indice: function () { return indice; }, _datos: function () { return _d; } };
 })();
