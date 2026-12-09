@@ -218,7 +218,7 @@
     { id: "practicar", titulo: "🎯 Practicar", sub: "preguntas nuevas, simulacro y temas",
       botones: ["#btn-resume", "#btn-coach", "#btn-today", "[onclick*=openExamSetup]", "[onclick*=\"'all'\"]", "[onclick*=\"'topic'\"]", "#btn-cards"] },
     { id: "repasar", titulo: "🔁 Repasar", sub: "los modos sin preguntas todavía se ocultan",
-      botones: ["#btn-bloqprac", "#btn-due", "#btn-spaced", "#btn-failed", "#btn-surefail", "#btn-marked", "#btn-hard", "#btn-combo"] }
+      botones: ["#btn-bloqprac", "#btn-examflag", "#btn-due", "#btn-spaced", "#btn-failed", "#btn-surefail", "#btn-marked", "#btn-hard", "#btn-combo"] }
   ];
   function ordenarPortada() {
     var rej = document.querySelector(".mode-grid");

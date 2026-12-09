@@ -27,6 +27,10 @@ function ok(c, m) { if (!c) { console.error("✗ " + m); process.exitCode = 1; }
   const nT = Math.ceil(esperadas / 100);
   const desc = d.getElementById("examflag-desc").textContent;
   ok(desc.indexOf(temas.length + " bancos · " + esperadas + " preguntas en " + nT + " exámenes") === 0, "cuenta: " + desc);
+  const sub0 = d.getElementById("examflag-sub");
+  ok(sub0.style.display === "none", "la lista de exámenes empieza plegada");
+  bt.click();
+  ok(sub0.style.display === "flex" && !w.eval("State.session && State.session.questions.length"), "al tocar el botón se despliega sin lanzar nada");
   const chips = [...d.querySelectorAll("#examflag-sub [role=button]")].map((c) => c.textContent);
   ok(chips.filter((c) => c.startsWith("▶️ Examen")).length === nT, "botones: " + chips.join(" | "));
   d.querySelectorAll("#examflag-sub [role=button]")[1].click();
@@ -47,5 +51,7 @@ function ok(c, m) { if (!c) { console.error("✗ " + m); process.exitCode = 1; }
   A.goHome();
   A.toggleTopicFlag(temas[0], "e", false);
   ok(d.getElementById("examflag-desc").textContent.indexOf((temas.length - 1) + " bancos") === 0, "al desmarcar un banco se actualiza");
+  bt.click();
+  ok(d.getElementById("examflag-sub").style.display === "none", "al volver a tocarlo se pliega");
   ok(!errores.length, errores.length ? "avisos: " + errores.join(" | ") : "sin avisos");
 })();
