@@ -23,7 +23,7 @@
     { k: "anat3",     nombre: "Anatomía 3",          emoji: "🧠", archivo: "plataforma_anatomia3.html",     cuatri: 1, sala: true },
     { k: "fisio1",    nombre: "Fisiología I",        emoji: "🫀", archivo: "plataforma_fisio1.html",        cuatri: 1, sala: true },
     { k: "histo21",   nombre: "Histología Esp. I",   emoji: "🔬", archivo: "plataforma_histologia2.1.html", cuatri: 1, sala: true },
-    { k: "tecdiag",   nombre: "Técnicas Diagnósticas", emoji: "🩻", archivo: "plataforma_tecdiag.html",     cuatri: 1, sala: true },
+    { k: "tecdiag",   nombre: "Técnicas Diagnósticas", emoji: "🩻", archivo: "plataforma_tecdiag.html",     cuatri: 1, sala: true, terminada: "Sobresaliente" },   // aprobada (Santi, 09-12-2026)
     { k: "medint",    nombre: "Medicina Interna",    emoji: "🩺", archivo: "plataforma_medint.html",        cuatri: 0, sala: true },
     { k: "genetica",  nombre: "Genética",            emoji: "🧬", archivo: "plataforma_genetica.html",      cuatri: 0, sala: true },
     { k: "historia",  nombre: "Historia de la Medicina", emoji: "📜", archivo: "plataforma_historia.html",  cuatri: 0, sinEntrenador: true },
@@ -117,7 +117,7 @@
   function tareas(estados) {
     var l = [];
     estados.forEach(function (s) {
-      if (s.a.cuatri === 2) return;     // las del 2.º cuatrimestre, más adelante
+      if (s.a.cuatri === 2 || s.a.terminada) return;     // las del 2.º cuatrimestre, más adelante; las terminadas, nada
       var urg = s.meta && s.meta.dias != null && s.meta.dias >= 0 ? Math.max(0.6, 3 - s.meta.dias / 30) : 0.8;   // cuanto más cerca el examen, más pesa
       var A = s.a, url = A.archivo;
       if (s.confus.length) {
@@ -153,6 +153,7 @@
       (m && m.dias != null ? '<span class="as-dias' + (cerca ? " cerca" : "") + (m.dias < 0 ? " pasado" : "") + '">' + (m.dias < 0 ? "pasado" : m.dias === 0 ? "¡hoy!" : m.dias + " d") + "</span>" : s.conv === "no" ? '<span class="as-dias pasado">no me presento</span>' : "") + "</a>";
     if (m) h += '<div class="as-meta">' + esc(m.txt) + " · " + fmt(m.fecha) + "</div>";
     if (A.cuatri === 2) return h + '<div class="as-meta">2.º cuatrimestre: más adelante.</div></div>';
+    if (A.terminada) return h + '<div class="as-dato">✅ Terminada · <b>' + esc(A.terminada) + '</b></div><div class="as-btns"><a href="' + esc(A.archivo) + '">Abrir</a></div></div>';
     if (f) {
       var tend = s.hace7 ? Math.round((f.p - s.hace7.p) * 10) / 10 : null;
       h += '<div class="as-prep"><div class="as-barra"><i style="width:' + Math.min(100, f.p) + '%"></i></div><span><b>' + Math.round(f.p) + " %</b> preparado" +
@@ -170,14 +171,14 @@
     var estados = ASIGNATURAS.map(function (a) { return estado(a, prog || {}, examenes || {}, indices || {}); });
     var h = "";
     // Próximos exámenes, el más cercano primero
-    var prox = estados.filter(function (s) { return s.meta && s.meta.dias != null && s.meta.dias >= 0; }).sort(function (x, y) { return x.meta.dias - y.meta.dias; });
+    var prox = estados.filter(function (s) { return !s.a.terminada && s.meta && s.meta.dias != null && s.meta.dias >= 0; }).sort(function (x, y) { return x.meta.dias - y.meta.dias; });
     if (prox.length) {
       h += '<section class="bloque"><h2>Próximos exámenes</h2><div class="examenes">' + prox.map(function (s, i) {
         return '<a class="exam' + (i === 0 ? " primero" : "") + (s.meta.dias <= 30 ? " cerca" : "") + '" href="' + esc(s.a.archivo) + '"><b>' + s.meta.dias + "</b><span>" + (s.meta.dias === 1 ? "día" : "días") + "</span><em>" + s.a.emoji + " " + esc(s.a.nombre) + "<br>" + esc(s.meta.txt) + " · " + fmt(s.meta.fecha) + "</em></a>";
       }).join("") + "</div></section>";
     }
     // Hoy
-    var t = tareas(estados), totalVenc = estados.reduce(function (n, s) { return n + (s.a.cuatri === 2 ? 0 : s.vencidas); }, 0);
+    var t = tareas(estados), totalVenc = estados.reduce(function (n, s) { return n + (s.a.cuatri === 2 || s.a.terminada ? 0 : s.vencidas); }, 0);
     h += '<section class="bloque"><h2>Hoy</h2>';
     if (!t.length) h += '<p class="sub">Nada pendiente: ni repasos vencidos ni temas por repasar. Buen momento para avanzar temario.</p>';
     else {
