@@ -1001,7 +1001,13 @@
     vista = null;
     var panEst = document.getElementById("estudio-screen"); if (panEst) panEst.classList.add("hidden");
     temaBateria = ex ? null : "prog";
-    App.beginSession(shuffle(qs), ex ? "exam" : "estudio", ex ? { exam: true, penaliza: !!(pen && pen.checked) } : undefined);
+    // programa.barajarOpciones (09-12-2026, Santi): se barajan siempre las opciones, para que la correcta
+    // no caiga casi siempre en la b (las preguntas hechas desde los apuntes la tenían ahí la mitad de las veces).
+    var chkO = p.barajarOpciones && document.getElementById("chk-shuffle-opts"), antesO = chkO && chkO.checked;
+    if (chkO) chkO.checked = true;
+    try {
+      App.beginSession(shuffle(qs), ex ? "exam" : "estudio", ex ? { exam: true, penaliza: !!(pen && pen.checked) } : undefined);
+    } finally { if (chkO) chkO.checked = antesO; }
     botonTutorQuiz();
   }
   // Cada fallo (y cada «🤔 Dudo» / «🎲 Adivino») dentro del programa queda apuntado para «❌ Repasar…»
