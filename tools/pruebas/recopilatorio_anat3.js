@@ -21,14 +21,14 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   await espera(800);
   const g = w.Estudio.indice().programas.find((x) => x.archivo === "programa-p2-recopilatorio.json");
-  ok(!!g && g.examenes.length >= 15, "está en la sala: " + (g ? g.titulo + " · " + g.preguntas : "no"));
+  ok(!!g && g.examenes.length >= 8, "está en la sala: " + (g ? g.titulo + " · " + g.preguntas : "no"));
   const prog = JSON.parse(fs.readFileSync(path.join(raiz, "estudio/anat3/programa-p2-recopilatorio.json"), "utf8"));
   const todas = [].concat(...prog.examenes);
   ok(new Set(todas).size === todas.length, "sin ids repetidos (" + todas.length + ")");
   const BY = new Map(w.eval("ALL_QUESTIONS").map((q) => [q.id, q]));
   const falt = prog.examenes[0].filter((i) => !BY.has(i)); if (falt.length) console.log("no están en ALL_QUESTIONS:", falt.slice(0, 5), BY.size);
   const ex1 = prog.examenes[0].map((i) => BY.get(i)).filter(Boolean);
-  ok(new Set(ex1.map((q) => q.topic)).size > 30 && ex1.filter((q) => q.img).length > 20, "el examen 1 mezcla " + new Set(ex1.map((q) => q.topic)).size + " bancos y " + ex1.filter((q) => q.img).length + " fotos");
+  ok(new Set(ex1.map((q) => q.topic)).size > 30 && ex1.filter((q) => q.img).length > 40, "el examen 1 mezcla " + new Set(ex1.map((q) => q.topic)).size + " bancos y " + ex1.filter((q) => q.img).length + " fotos");
   const chk = d.getElementById("chk-shuffle-opts"); chk.checked = false;
   w.Estudio.abrir && 0;
   const b = d.createElement("button"); b.setAttribute("data-est", "prog"); b.setAttribute("data-a", "programa-p2-recopilatorio.json"); (d.querySelector(`#estudio-home [data-est="prog"][data-a="programa-p2-recopilatorio.json"]`) || (d.getElementById("estudio-home").appendChild(b), b)).click();

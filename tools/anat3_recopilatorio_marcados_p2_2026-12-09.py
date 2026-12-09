@@ -64,7 +64,7 @@ sin_tema = [i for i in ids if i not in tema]
 rnd = random.Random(2026)
 bancos = collections.OrderedDict()
 for i in ids: bancos.setdefault(BY[i]["topic"], []).append(i)
-nex = max(1, round(len(ids) / 100))
+nex = max(1, round(len(ids) / 200))
 examenes = [[] for _ in range(nex)]
 k = 0
 for b, l in bancos.items():
@@ -77,7 +77,7 @@ nimg = sum(1 for i in ids if BY[i].get("img"))
 temas = sorted({tema[i] for i in ids if i in tema})
 out = {
     "titulo": "Recopilatorio · exámenes marcados + repasos del 2.º parcial",
-    "temas": temas, "despues": 40, "tam": 100, "barajarOpciones": True,
+    "temas": temas, "despues": 40, "tam": 200, "barajarOpciones": True,
     "intro": ("Las preguntas de los %d bancos que tenías marcados como EXAMEN (09-12-2026), más el «Repaso completo del 2.º parcial» "
               "y el «Repaso de examen · 2.º parcial», sin repetidas: %d preguntas, %d con foto, en %d exámenes de unas %d. "
               "Cada banco está repartido por igual entre todos los exámenes, así que cada uno lleva de todos los temas y de todas las fotos. "
