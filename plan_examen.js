@@ -196,10 +196,17 @@
     _canon.set(t, c);
     return c;
   }
+  // Preparación (Santi, 11-12-2026: «que dé importancia a las que más caen»): el 60 % sale de lo que domina de las
+  // importantes (peso 2 o más: examen, lo que dijo que cae, profesores, pistas, tareas) y el 40 % de todo, ponderado;
+  // así los miles de preguntas de entrenamiento no tapan a las que caen.
+  function mezclaPrep(t) {
+    var todo = t.w ? t.sab / t.w : 0;
+    return t.impW ? 0.6 * (t.impSab / t.impW) + 0.4 * todo : todo;
+  }
   // Lo de cada tema y el total, todo ponderado por el peso de cada pregunta
   function medir() {
     var E = window.Entrenador, dados = E ? E.temasDados() : new Set(), W = pesos();
-    var temas = new Map(), tot = { w: 0, sab: 0, vistoW: 0, n: 0, sinVer: 0, sinVerImp: 0, exN: 0, exDom: 0, impN: 0, impDom: 0 };
+    var temas = new Map(), tot = { w: 0, sab: 0, vistoW: 0, n: 0, sinVer: 0, sinVerImp: 0, exN: 0, exDom: 0, impN: 0, impDom: 0, impW: 0, impSab: 0 };
     ALL_QUESTIONS.forEach(function (q) {
       var x = W.get(q.id); if (!x || x.w <= 0) return;
       if (typeof effCorrectOrig === "function" && effCorrectOrig(q) == null) return;
@@ -214,14 +221,14 @@
         if (k === 0) { m.fallos++; if (x.tipo === "examen") m.exFall++; }
       }
       if (x.tipo === "examen") { tot.exN++; if (k != null && k >= 0.6) tot.exDom++; }
-      if (imp) { tot.impN++; if (k != null && k >= 0.6) tot.impDom++; }
+      if (imp) { tot.impN++; tot.impW += x.w; if (k != null) tot.impSab += x.w * k; if (k != null && k >= 0.6) tot.impDom++; }
     });
     temas.forEach(function (m) {
       m.dominio = m.w ? m.sab / m.w : 0;
       // Lo que queda por ganar en el tema; lo ya dado en clase va antes
       m.prio = (m.w - m.sab) * (m.dado ? 1.5 : 1) * (m.mezcla || MEZCLA.test(m.tema) ? 0.4 : 1);
     });
-    tot.prep = tot.w ? tot.sab / tot.w : 0;
+    tot.prep = mezclaPrep(tot);
     tot.cob = tot.w ? tot.vistoW / tot.w : 0;
     return { temas: temas, tot: tot };
   }
