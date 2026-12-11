@@ -43,5 +43,17 @@ function ok(c, m) { if (!c) { console.error("✗ " + m); process.exitCode = 1; }
   const sesion = w.eval("State.session.questions.map(q => q.id)");
   ok(sesion.length === t1[1].length && sesion.every((id) => t1[1].some((q) => q.id === id)), "«Examen 2» lanza sus " + t1[1].length + " preguntas");
   ok(JSON.stringify(sesion) !== JSON.stringify(t1[1].map((q) => q.id)), "y las vuelve a barajar al empezar");
+  // Falladas + marcadas (🔖) juntas (Santi, 12-12-2026)
+  const pool = A.examFlaggedPool().qs, Sq = w.eval("State.data.qs");
+  const fall = pool.slice(0, 3), marc = pool.slice(2, 6);   // la 3.ª es fallada y marcada a la vez
+  fall.forEach((q) => { Sq[q.id] = Object.assign(Sq[q.id] || {}, { a: 1, c: 0, ck: 0, t: Date.now() }); });
+  marc.forEach((q) => { Sq[q.id] = Object.assign(Sq[q.id] || {}, { m: 1 }); });
+  const esperFM = new Set(pool.filter((q) => w.eval("isFailed")(Sq[q.id]) || (Sq[q.id] && Sq[q.id].m)).map((q) => q.id));
+  A.refreshExamFlagged();
+  const chipFM = [...d.querySelectorAll("#examflag-sub [role=button]")].find((c) => c.textContent.includes("Falladas y marcadas"));
+  ok(chipFM && chipFM.textContent.includes("(" + esperFM.size + ")"), "botón «Falladas y marcadas (" + esperFM.size + ")»: " + (chipFM ? chipFM.textContent : "no está"));
+  A.startExamFlagged("fm");
+  const ses = w.eval("State.session.questions.map(q => q.id)");
+  ok(ses.length === esperFM.size && ses.every((id) => esperFM.has(id)), "lanza las falladas y las marcadas, sin repetir (" + ses.length + ")");
   ok(errores.length === 0, "sin errores: " + errores.join(" | "));
 })();
