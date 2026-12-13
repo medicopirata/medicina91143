@@ -956,13 +956,16 @@
     if (!_d.ph) _d.ph = {};
     if (!_d.phIni) _d.phIni = {};
     var l = _d.ph[a] || (_d.ph[a] = []);
-    if (!_d.phIni[a]) {
-      var t0 = p.desde ? Date.parse(p.desde) / 1000 : desdePrimerExamen(a);
+    // programa.desde = "siempre" (Histología, Santi 13-12-2026): cuenta también lo respondido antes en otros bancos.
+    // Si cambia «desde», se vuelve a rellenar (sin quitar nada de lo ya apuntado).
+    var marca = p.desde || "1";
+    if (_d.phIni[a] !== marca) {
+      var t0 = p.desde === "siempre" ? -Infinity : p.desde ? Date.parse(p.desde) / 1000 : desdePrimerExamen(a);
       todasPrograma(p).forEach(function (id) {
         var s = State.data.qs && State.data.qs[id];
         if (s && Array.isArray(s.h) && s.h.some(function (h) { return h[0] >= t0; }) && l.indexOf(id) < 0) l.push(id);
       });
-      _d.phIni[a] = 1; guardar();
+      _d.phIni[a] = marca; guardar();
     }
     return l;
   }
