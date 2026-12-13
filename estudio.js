@@ -826,7 +826,34 @@
   if (!_d.p) _d.p = {};
   function cargarPrograma(a) {
     if (programas[a]) return Promise.resolve(programas[a]);
-    return pedir(a).then(function (p) { programas[a] = p; return p; });
+    return pedir(a).then(function (p) { migrarUnidos(a, p); programas[a] = p; return p; });
+  }
+  // programa.unidos = {de, por} (IMI, Santi 13-12-2026): los «de» exámenes antiguos se unieron de «por» en «por».
+  // Una vez por programa, los intentos antiguos se guardan en _d.pAntes[archivo] (no se pierde nada) y cada
+  // examen nuevo recibe la suma de los intentos de los suyos, emparejados en orden (1.º con 1.º…), si los hizo todos.
+  function migrarUnidos(a, p) {
+    var u = p.unidos;
+    if (!u || !u.por || !u.de) return;
+    if (!_d.pu) _d.pu = {};
+    var marca = u.de + "/" + u.por;
+    if (_d.pu[a] === marca) return;
+    var x = _d.p[a] || {}, antes = {};
+    Object.keys(x).forEach(function (k) { if (/^\d+$/.test(k)) { antes[k] = x[k]; delete x[k]; } });
+    if (!_d.pAntes) _d.pAntes = {};
+    _d.pAntes[a] = antes;
+    for (var j = 0; j * u.por < u.de; j++) {
+      var grupo = [], n = Infinity;
+      for (var k = j * u.por; k < (j + 1) * u.por && k < u.de; k++) { var l = antes[k] || []; grupo.push(l); n = Math.min(n, l.length); }
+      var nuevos = [];
+      for (var i = 0; i < n; i++) {
+        var y = { t: 0, n: 0, ok: 0, mal: 0 };
+        grupo.forEach(function (l) { y.t = Math.max(y.t, l[i].t); y.n += l[i].n || 0; y.ok += l[i].ok || 0; y.mal += l[i].mal || 0; });
+        nuevos.push(y);
+      }
+      if (nuevos.length) x[j] = nuevos;
+    }
+    if (Object.keys(x).length) _d.p[a] = x;
+    _d.pu[a] = marca; guardar();
   }
   function intentos(a, ex) { var x = (_d.p || {})[a]; return (x && x[ex]) || []; }
   function temaDePrograma(q) {
