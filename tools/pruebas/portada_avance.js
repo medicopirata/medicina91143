@@ -15,6 +15,6 @@ ids.forEach((id, k) => { qs[id] = { a: 1, h: [[1, k < 183 ? 1 : 0]] }; });
 const p = { histo21_study_v1: { qs }, _extras: { histo21_study_v1_estudio: { v: JSON.stringify({ t: {}, ph: { [ind.avance]: ids }, pf: { [ind.avance]: ids.slice(183) } }) } } };
 const est = win.estadosPortada(p, {}, { histo21: ind }).find((s) => s.a.k === "histo21");
 const av = est && est.sala && est.sala.avance;
-ok(av && av.resp === 250 && av.bien === 183 && av.n === 3586 && av.pct === 7, "portada: " + JSON.stringify(av));
+ok(av && av.resp === 250 && av.bien === 183 && av.n === [].concat(...prog.examenes).length && av.pct === Math.round(25000 / av.n), "portada: " + JSON.stringify(av));
 const m = win.MesaDatos.resumir(p, {}, { histo21: ind }).asignaturas.find((a) => a.k === "histo21");
-ok(m && m.sala && m.sala.avance && m.sala.avance.pct === 7, "mesa.json lleva el avance: " + JSON.stringify(m && m.sala && m.sala.avance));
+ok(m && m.sala && m.sala.avance && m.sala.avance.pct === av.pct, "mesa.json lleva el avance: " + JSON.stringify(m && m.sala && m.sala.avance));

@@ -888,6 +888,15 @@
     return h ? h[1] === 1 : s.l !== 0;
   }
   function todasPrograma(p) { return [].concat.apply([], p.examenes); }
+  // Quita de una lista guardada (hechas, falladas, marcadas) las preguntas que ya no están en el programa
+  // (Histología, 13-12-2026: se quitaron las de dientes y las no dadas en clase). Devuelve la misma lista.
+  function podarPrograma(l, p) {
+    if (!p._ids) { p._ids = {}; todasPrograma(p).forEach(function (id) { p._ids[id] = 1; }); }
+    var antes = l.length;
+    for (var i = l.length - 1; i >= 0; i--) if (!p._ids[l[i]]) l.splice(i, 1);
+    if (l.length !== antes) guardar();
+    return l;
+  }
   // Todas las que ha fallado alguna vez haciendo este programa (_d.pf[archivo]), aunque luego
   // las acierte. La primera vez se rellena con lo que tenía fallado y con los fallos del
   // historial desde un día antes del primer examen apuntado.
@@ -909,7 +918,7 @@
       });
       _d.pfIni[a] = 1; guardar();
     }
-    return l;
+    return podarPrograma(l, p);
   }
   // Las que marcó con «🤔 Dudo» o «🎲 Adivino» (confianza 2 o 3 en el historial) haciendo este
   // programa, aunque las acertara. La primera vez se rellena con el historial desde un día antes
@@ -926,7 +935,7 @@
       });
       _d.pmIni[a] = 1; guardar();
     }
-    return l;
+    return podarPrograma(l, p);
   }
   // Falladas y marcadas con duda, juntas y sin repetir: lo que repasa «❌ Repasar…»
   // (13-12-2026) también las marcadas con 🔖 en la plataforma mientras sigan marcadas
@@ -967,7 +976,7 @@
       });
       _d.phIni[a] = marca; guardar();
     }
-    return l;
+    return podarPrograma(l, p);
   }
   function apuntarHecha(a, id) {
     if (!_d.ph) _d.ph = {};

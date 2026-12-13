@@ -21,7 +21,7 @@ const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://medicopir
     todas.slice(0, 300).forEach((id) => { qs[id] = { a: 1, c: 1, h: [[desde - 86400, 1]] }; });
     todas.slice(1000, 1250).forEach((id, k) => { qs[id] = { a: 1, c: k < 183 ? 1 : 0, h: [[desde + 3600, k < 183 ? 1 : 0]] }; });
     w.localStorage.setItem("histo21_study_v1", JSON.stringify({ qs: qs }));
-    w.localStorage.setItem("histo21_study_v1_estudio", JSON.stringify({ t: {}, ph: { [ARCH]: todas.slice(1000, 1250) }, phIni: { [ARCH]: 1 }, p: { [ARCH]: { azar: [{ t: (desde + 7200) * 1000, n: 250, ok: 183, mal: 67 }] } } }));
+    w.localStorage.setItem("histo21_study_v1_estudio", JSON.stringify({ t: {}, ph: { [ARCH]: todas.slice(1000, 1250).concat([4452, 91268]) }, phIni: { [ARCH]: 1 }, p: { [ARCH]: { azar: [{ t: (desde + 7200) * 1000, n: 250, ok: 183, mal: 67 }] } } }));
     w.fetch = (url) => { const f = path.join(raiz, String(url).split("?")[0]);
       return Promise.resolve(fs.existsSync(f) ? { ok: true, json: () => Promise.resolve(JSON.parse(fs.readFileSync(f, "utf8"))) } : { ok: false, status: 404 }); };
     w.console.warn = (...a) => errores.push(a.join(" ")); w.console.error = (...a) => errores.push(a.join(" ")); } });
