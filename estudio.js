@@ -993,13 +993,32 @@
     var l = _d.pm[a] || (_d.pm[a] = []);
     if (l.indexOf(id) < 0) { l.push(id); guardar(); }
   }
+  // Filtro del repaso (Santi, 13-12-2026): preferencia («pref») o exclusividad («solo») para lo que la profesora
+  // dijo que cae (🔴 q.cae), lo que ya cayó en exámenes o cuestionarios (📝 deExamen) y lo que lleva imagen (🖼️ q.img).
+  // Cada grupo se enciende aparte; vale para el examen al azar y, en «solo», también para las falladas.
+  // _d.pfil[archivo] = {cae, ex, img, modo: "igual" | "pref" | "solo"}
+  function filtroPrograma(a) {
+    if (!_d.pfil) _d.pfil = {};
+    return _d.pfil[a] || (_d.pfil[a] = { cae: 1, ex: 1, img: 1, modo: "igual" });
+  }
+  function entraFiltro(q, f) { return !!q && ((f.cae && !!q.cae) || (f.ex && deExamen(q)) || (f.img && !!q.img)); }
+  function filtrarIds(a, ids) {
+    var f = filtroPrograma(a);
+    return f.modo === "solo" ? ids.filter(function (id) { return entraFiltro(BY_ID.get(id), f); }) : ids;
+  }
+  var ultimoAzar = null;
   // Al azar, pero primero lo que aún no ha hecho en este programa (lo nunca visto antes que nada),
   // luego lo que falló y al final el resto (Santi, 13-12-2026: que el azar haga avanzar el recopilatorio)
   function azarPrograma(p, a) {
-    var hechas = a ? hechasPrograma(a, p) : [];
-    var l = shuffle(todasPrograma(p)).map(function (id) { var r = ultimaRespuesta(id); return [id, hechas.indexOf(id) < 0 ? (r === null ? 0 : 1) : r === false ? 2 : 3]; });
+    var hechas = a ? hechasPrograma(a, p) : [], f = a ? filtroPrograma(a) : { modo: "igual" };
+    var pool = a ? filtrarIds(a, todasPrograma(p)) : todasPrograma(p);
+    var l = shuffle(pool).map(function (id) {
+      var r = ultimaRespuesta(id), k = hechas.indexOf(id) < 0 ? (r === null ? 0 : 1) : r === false ? 2 : 3;
+      if (f.modo === "pref" && !entraFiltro(BY_ID.get(id), f)) k += 4;      // primero las elegidas
+      return [id, k];
+    });
     l.sort(function (x, y) { return x[1] - y[1]; });
-    return l.slice(0, p.tam || 100).map(function (x) { return x[0]; });
+    return (ultimoAzar = l.slice(0, p.tam || 100).map(function (x) { return x[0]; }));
   }
   // Por defecto corrige cada pregunta; el simulacro (corrige al final) hay que elegirlo
   function comoExamen() { try { return localStorage.getItem(K + "_prog_corr") === "examen"; } catch (e) { return false; } }
@@ -1053,10 +1072,25 @@
         '<button data-acc="pex" data-i="' + i + '">' + (u ? "🔁 Repetir" : "▶️ Hacer") + "</button></div>";
     });
     h += "</div>";
+    var fil = filtroPrograma(a), nG = { cae: 0, ex: 0, img: 0 }, elegidas = 0, elegHechas = 0, hechSet = {};
+    hechasPrograma(a, p).forEach(function (id) { hechSet[id] = 1; });
+    todas.forEach(function (id) { var q = BY_ID.get(id); if (!q) return; if (q.cae) nG.cae++; if (deExamen(q)) nG.ex++; if (q.img) nG.img++; if (entraFiltro(q, fil)) { elegidas++; if (hechSet[id]) elegHechas++; } });
+    var nadaFil = !fil.cae && !fil.ex && !fil.img;
+    h += '<div class="est-filtro"><div class="est-sec-t">🎯 Qué preguntas: dar preferencia o solo estas</div><div class="est-prog-modo">' +
+      [["cae", "🔴 La profesora dijo que cae"], ["ex", "📝 Ya cayó en exámenes o cuestionarios"], ["img", "🖼️ Con imagen"]].map(function (g) {
+        return '<button data-acc="pfil" data-k="' + g[0] + '" class="' + (fil[g[0]] ? "act" : "") + '">' + (fil[g[0]] ? "☑ " : "☐ ") + g[1] + " (" + nG[g[0]] + ")</button>";
+      }).join("") + '</div><div class="est-prog-modo">' +
+      [["igual", "Todas por igual"], ["pref", "⬆️ Primero estas"], ["solo", "🎯 Solo estas"]].map(function (m) {
+        return '<button data-acc="pfil" data-m="' + m[0] + '" class="' + (fil.modo === m[0] ? "act" : "") + '">' + m[1] + "</button>";
+      }).join("") + "</div>" +
+      '<p class="est-ayuda">' + (nadaFil ? "No has marcado ningún grupo: entran todas." : elegidas + " preguntas con lo marcado (se cuentan una vez aunque estén en varios grupos) · llevas " + elegHechas + " hechas · quedan " + (elegidas - elegHechas) + ". ") +
+      (fil.modo === "solo" ? "El examen al azar y las falladas traen solo estas." : fil.modo === "pref" ? "El examen al azar trae primero estas (antes las que no has hecho) y completa con el resto." : "Ahora no cambia nada: elige «Primero estas» o «Solo estas».") +
+      " Los exámenes numerados no cambian: tienen siempre las mismas preguntas.</p></div>";
+    var nAzar = Math.min(fil.modo === "solo" && !nadaFil ? elegidas : todas.length, p.tam || 100), notaFil = fil.modo === "solo" && !nadaFil ? ", solo 🎯" : fil.modo === "pref" && !nadaFil ? ", primero 🎯" : "";
     var lf = intentos(a, "fall"), lz = intentos(a, "azar");
     h += '<div class="est-botones">' + (nFall ? '<button data-acc="pex" data-i="fallsolo">❌ Solo las falladas (' + nFall + ")</button>" : "") +
       (fall.length ? '<button data-acc="pex" data-i="fall">❌🔖 Falladas y marcadas (' + fall.length + (nMarc ? " · " + nFall + " falladas y " + nMarc + " marcadas 🤔🎲🔖" : "") + (yaBien ? " · " + yaBien + " ya acertadas después" : "") + ")</button>" : "") +
-      '<button data-acc="pex" data-i="azar">🎲 Un examen al azar de ' + Math.min(todas.length, p.tam || 100) + (faltan ? " (primero las " + faltan + " sin hacer)" : " (primero lo fallado)") + "</button></div>";
+      '<button data-acc="pex" data-i="azar">🎲 Un examen al azar de ' + nAzar + (faltan ? " (primero las sin hacer" + notaFil + ")" : " (primero lo fallado" + notaFil + ")") + "</button></div>";
     h += diarioHTML(a);
     if (lf.length || lz.length) h += '<p class="est-ayuda">' + [lf.length ? "Falladas, la última vez: " + lf[lf.length - 1].ok + "/" + lf[lf.length - 1].n : "", lz.length ? "Al azar, la última vez: " + lz[lz.length - 1].ok + "/" + lz[lz.length - 1].n : ""].filter(Boolean).join(" · ") + "</p>";
     h += '<p class="est-ayuda">Cada examen tiene siempre las mismas preguntas, en otro orden cada vez, para que veas cómo sube la nota al repetirlo. Lo que respondes aquí cuenta para el avance, los repasos y el plan como cualquier otra pregunta. «❌ Repasar…» junta las que has fallado alguna vez en este repaso y las que marcaste con «🤔 Dudo» o «🎲 Adivino», aunque las acertaras.</p>';
@@ -1067,6 +1101,12 @@
   function clicPrograma(b) {
     var acc = b.getAttribute("data-acc"), p = vista.p, a = vista.prog;
     if (acc === "salir") return salir();
+    if (acc === "pfil") {
+      var f = filtroPrograma(a), k = b.getAttribute("data-k"), m = b.getAttribute("data-m");
+      if (k) f[k] = f[k] ? 0 : 1;
+      if (m) f.modo = m;
+      guardar(); return pintar();
+    }
     if (acc === "pmodo") { try { localStorage.setItem(K + "_prog_corr", b.getAttribute("data-v")); } catch (e) {} return pintar(); }
     if (acc === "plan") return accionPlan(b);
     if (acc !== "pex") return;
@@ -1075,8 +1115,8 @@
   // Lanza un examen del programa (nº), «fall», «azar», «avtodos» o «avN» con el modo de corrección elegido
   function lanzarPrograma(a, p, i) {
     var ids;
-    if (i === "fall") ids = repasarPrograma(a, p).slice();
-    else if (i === "fallsolo") ids = falladasPrograma(a, p).slice();
+    if (i === "fall") ids = filtrarIds(a, repasarPrograma(a, p).slice());
+    else if (i === "fallsolo") ids = filtrarIds(a, falladasPrograma(a, p).slice());
     else if (i === "azar") ids = azarPrograma(p, a);
     else if (i === "avtodos") ids = [].concat.apply([], (p.avisos || []).map(function (av) { return av.ids || []; }));
     else if (/^av\d+$/.test(i)) ids = (p.avisos && p.avisos[+i.slice(2)] && p.avisos[+i.slice(2)].ids) || [];
@@ -1824,6 +1864,7 @@
     ".est-fuera{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 10px;padding:9px 12px;border:1px solid var(--warning);border-radius:10px;background:var(--surface2);font-size:.9rem} .est-fuera button{background:var(--surface);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:5px 10px;cursor:pointer}",
     ".est-prog-temas{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0} .est-prog-temas span{background:var(--surface2);border:1px solid var(--border);border-radius:999px;padding:2px 9px;font-size:.78rem;color:var(--text2)}",
     ".est-prog-modo{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0} .est-prog-modo button{flex:1;min-width:200px;background:var(--surface2);border:1px solid var(--border);border-radius:8px;color:var(--text);padding:8px 10px;cursor:pointer}",
+    ".est-filtro{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:10px 14px;margin:14px 0} .est-filtro .est-prog-modo{margin:8px 0}",
     ".est-prog-modo button.act{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent);font-weight:600}",
     ".est-pex{display:flex;gap:8px;align-items:center;background:var(--surface2);border:1px solid var(--border);border-left:3px solid var(--border);border-radius:8px;padding:9px 12px;margin-bottom:6px}",
     ".est-pex-t{flex:1;min-width:0} .est-pex-t .meta{display:block;font-size:.78rem;color:var(--text2);margin-top:2px}",
@@ -2132,5 +2173,5 @@
     (r.medias || []).forEach(function (e) { marca(e, 1); });
     return m;
   }
-  window.Estudio = { abrir: abrir, bateria: bateria, bancosSala: bancosSala, repaso: repasoInteligente, queRepasar: queRepasar, resumen: resumenSala, texto: salaTexto, diaSala: diaSala, entraTema: entraTema, filas: salaFilas, pintarPlan: pintarSalaPlan, tutor: Tutor, ubicar: ubicar, bateriaBP: abrirBP, indice: function () { return indice; }, _datos: function () { return _d; } };
+  window.Estudio = { deExamen: deExamen, _ultimoAzar: function () { return ultimoAzar; }, abrir: abrir, bateria: bateria, bancosSala: bancosSala, repaso: repasoInteligente, queRepasar: queRepasar, resumen: resumenSala, texto: salaTexto, diaSala: diaSala, entraTema: entraTema, filas: salaFilas, pintarPlan: pintarSalaPlan, tutor: Tutor, ubicar: ubicar, bateriaBP: abrirBP, indice: function () { return indice; }, _datos: function () { return _d; } };
 })();
