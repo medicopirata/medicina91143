@@ -12,7 +12,7 @@ const ind = JSON.parse(fs.readFileSync(path.join(raiz, "estudio/histo21/indice.j
 const prog = JSON.parse(fs.readFileSync(path.join(raiz, "estudio/histo21", ind.avance), "utf8"));
 const ids = [].concat(...prog.examenes).slice(0, 250), qs = {};
 ids.forEach((id, k) => { qs[id] = { a: 1, h: [[1, k < 183 ? 1 : 0]] }; });
-const p = { histo21_study_v1: { qs }, _extras: { histo21_study_v1_estudio: { v: JSON.stringify({ t: {}, ph: { [ind.avance]: ids } }) } } };
+const p = { histo21_study_v1: { qs }, _extras: { histo21_study_v1_estudio: { v: JSON.stringify({ t: {}, ph: { [ind.avance]: ids }, pf: { [ind.avance]: ids.slice(183) } }) } } };
 const est = win.estadosPortada(p, {}, { histo21: ind }).find((s) => s.a.k === "histo21");
 const av = est && est.sala && est.sala.avance;
 ok(av && av.resp === 250 && av.bien === 183 && av.n === 3586 && av.pct === 7, "portada: " + JSON.stringify(av));

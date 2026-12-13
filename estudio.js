@@ -252,7 +252,7 @@
       return cuenta[c] ? '<div class="' + c + '" style="width:' + (cuenta[c] * 100 / lista.length) + '%"></div>' : "";
     }).join("") + "</div>";
     h += '<div class="est-prog-ley"><span><i class="dominado"></i>' + cuenta.dominado + " dominados</span><span><i class=\"hecho\"></i>" + cuenta.hecho + " estudiados</span><span><i class=\"curso\"></i>" + cuenta.curso + " a medias</span><span><i></i>" + cuenta.nada + " sin empezar</span></div>";
-    h += '<div class="est-prog-num"><div><b>' + pct + "%</b><span>" + (av ? "del recopilatorio hecho · " + av.bien + " bien" : "de la asignatura") + "</span></div><div><b>" + Math.round(minHechos / 60 * 10) / 10 + "/" + Math.round(minTot / 60) + " h</b><span>de lectura</span></div>" +
+    h += '<div class="est-prog-num"><div><b>' + pct + "%</b><span>" + (av ? "del recopilatorio hecho · " + av.bien + " sin fallar nunca" : "de la asignatura") + "</span></div><div><b>" + Math.round(minHechos / 60 * 10) / 10 + "/" + Math.round(minTot / 60) + " h</b><span>de lectura</span></div>" +
       (batN ? "<div><b>" + batBien + "/" + batN + "</b><span>baterías bien (" + batHechas + " hechas)</span></div>" : "") + "</div></div>";
     if (sig) {
       var ss = _d.t[sig.tema];
@@ -867,7 +867,7 @@
       g.examenes.forEach(function (_, i) { var l = intentos(g.archivo, i); if (l.length) ult.push(l[l.length - 1]); });
       var ok = ult.reduce(function (a, x) { return a + x.ok; }, 0), tot = ult.reduce(function (a, x) { return a + x.n; }, 0);
       var av = indice.avance === g.archivo ? avancePrograma() : null;
-      var estado = av ? av.resp + "/" + av.n + " hechas (" + av.pct + " %)" + (av.resp ? " · " + av.bien + " bien" : "") + " · " + hechos + "/" + g.examenes.length + " exámenes"
+      var estado = av ? av.resp + "/" + av.n + " hechas (" + av.pct + " %)" + (av.resp ? " · " + av.bien + " sin fallar" : "") + " · " + hechos + "/" + g.examenes.length + " exámenes"
         : hechos ? hechos + "/" + g.examenes.length + " hechos · " + Math.round(ok * 100 / (tot || 1)) + "% bien" : "sin empezar";
       return '<div class="est-fila prog' + (hechos === g.examenes.length ? " dominado" : hechos ? " curso" : "") + '"><button class="est-tema" data-est="prog" data-a="' + esc(g.archivo) + '"><span class="n">📋</span> ' + esc(g.titulo) +
         '<span class="meta">Solo preguntas · ' + g.examenes.length + " exámenes de ~" + Math.round(g.preguntas / g.examenes.length) + " · " + g.preguntas + " preguntas · " +
@@ -944,8 +944,9 @@
     if (!a) return null;
     var p = programas[a];
     if (!p) { cargarPrograma(a).then(function () { pintarPortada(); }).catch(function () {}); return null; }
-    var todas = todasPrograma(p), hechas = hechasPrograma(a, p), bien = 0;
-    hechas.forEach(function (id) { if (ultimaRespuesta(id) === true) bien++; });
+    // «bien» = hechas que nunca ha fallado en el programa (la última respuesta casi siempre es buena: el motor repite las falladas)
+    var todas = todasPrograma(p), hechas = hechasPrograma(a, p), fall = falladasPrograma(a, p), bien = 0;
+    hechas.forEach(function (id) { if (fall.indexOf(id) < 0) bien++; });
     return { archivo: a, titulo: p.titulo, n: todas.length, resp: hechas.length, bien: bien, pct: todas.length ? Math.round(hechas.length * 100 / todas.length) : 0 };
   }
   // Las preguntas del programa que ha respondido DENTRO de él (cualquier examen, «al azar», falladas…),

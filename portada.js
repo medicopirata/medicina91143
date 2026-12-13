@@ -94,8 +94,9 @@
       // Avance medido con el recopilatorio (indice.avance; Santi, 13-12-2026): lo hecho dentro de él (_estudio.ph)
       var avA = (indices[a.k] || {}).avance, avP = avA && ((indices[a.k].programas || []).filter(function (g) { return g.archivo === avA; })[0]), avance = null;
       if (avP && estTodo.ph && estTodo.ph[avA]) {
-        var hechasAv = estTodo.ph[avA], bienAv = 0;
-        hechasAv.forEach(function (id) { var hh = (qs[id] || {}).h; if (hh && hh.length && hh[hh.length - 1][1] === 1) bienAv++; });
+        // bien = hechas que nunca ha fallado en el recopilatorio (_estudio.pf)
+        var hechasAv = estTodo.ph[avA], fallAv = (estTodo.pf && estTodo.pf[avA]) || [], bienAv = 0;
+        hechasAv.forEach(function (id) { if (fallAv.indexOf(id) < 0) bienAv++; });
         avance = { titulo: avP.titulo, n: avP.preguntas, resp: hechasAv.length, bien: bienAv, pct: avP.preguntas ? Math.round(hechasAv.length * 100 / avP.preguntas) : 0 };
       }
       var leidos = 0, aMedias = null, toca = [], cambiadas = [];
