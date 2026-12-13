@@ -75,7 +75,7 @@ nimg = sum(1 for i in ids if BY[i].get("img"))
 nom = {g["archivo"]: g["titulo"] for g in ind["programas"]}
 out = {
     "titulo": "Recopilatorio de exámenes · cuestionarios + las que más caen",
-    "temas": sorted({tema[i] for i in ids if i in tema}), "despues": 26, "tam": 250, "barajarOpciones": True, "avance": True,
+    "temas": sorted({tema[i] for i in ids if i in tema}), "despues": 26, "tam": 250, "barajarOpciones": True, "avance": True, "desde": "2026-12-13T10:45:56+01:00",
     "intro": ("Todas las preguntas de los cinco cuestionarios de la sala (%s) y las que más caen de los 26 temas "
               "(exámenes de otros años, cuestionarios de Moodle y lo que la profesora dijo que cae), sin repetidas: "
               "%d preguntas, %d con foto, en %d exámenes de unas %d. Cada banco está repartido por igual entre todos los "

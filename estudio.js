@@ -244,7 +244,7 @@
       if (s && s.bat) { batN += s.bat.n; batHechas += s.bat.hechas; batBien += s.bat.bien; }
     });
     pct = lista.length ? Math.round(pct * 100 / lista.length) : 0;
-    var av = avancePrograma(), pctTxt = av ? av.pct + "% del recopilatorio (" + av.resp + "/" + av.n + ")" : pct + "%";
+    var av = avancePrograma(), pctTxt = av ? av.pct + "% del recopilatorio hecho (" + av.resp + "/" + av.n + ")" : pct + "%";
     if (av) pct = av.pct;
     var h = '<summary><b>📖 Sala de estudio</b> <span class="sub">· estudia los temas uno a uno, sabiendo qué cae · ' + hechos + "/" + lista.length + " estudiados · " + pctTxt + (nCamb ? ' · <span class="est-nuevo">🆕 ' + nCamb + (nCamb === 1 ? " lección cambiada" : " lecciones cambiadas") + "</span>" : "") + "</span></summary>";
     h += '<div class="est-cuerpo">';
@@ -252,7 +252,7 @@
       return cuenta[c] ? '<div class="' + c + '" style="width:' + (cuenta[c] * 100 / lista.length) + '%"></div>' : "";
     }).join("") + "</div>";
     h += '<div class="est-prog-ley"><span><i class="dominado"></i>' + cuenta.dominado + " dominados</span><span><i class=\"hecho\"></i>" + cuenta.hecho + " estudiados</span><span><i class=\"curso\"></i>" + cuenta.curso + " a medias</span><span><i></i>" + cuenta.nada + " sin empezar</span></div>";
-    h += '<div class="est-prog-num"><div><b>' + pct + "%</b><span>" + (av ? "del recopilatorio respondido · " + av.bien + " bien" : "de la asignatura") + "</span></div><div><b>" + Math.round(minHechos / 60 * 10) / 10 + "/" + Math.round(minTot / 60) + " h</b><span>de lectura</span></div>" +
+    h += '<div class="est-prog-num"><div><b>' + pct + "%</b><span>" + (av ? "del recopilatorio hecho · " + av.bien + " bien" : "de la asignatura") + "</span></div><div><b>" + Math.round(minHechos / 60 * 10) / 10 + "/" + Math.round(minTot / 60) + " h</b><span>de lectura</span></div>" +
       (batN ? "<div><b>" + batBien + "/" + batN + "</b><span>baterías bien (" + batHechas + " hechas)</span></div>" : "") + "</div></div>";
     if (sig) {
       var ss = _d.t[sig.tema];
@@ -839,9 +839,12 @@
       var ult = [];
       g.examenes.forEach(function (_, i) { var l = intentos(g.archivo, i); if (l.length) ult.push(l[l.length - 1]); });
       var ok = ult.reduce(function (a, x) { return a + x.ok; }, 0), tot = ult.reduce(function (a, x) { return a + x.n; }, 0);
+      var av = indice.avance === g.archivo ? avancePrograma() : null;
+      var estado = av ? av.resp + "/" + av.n + " hechas (" + av.pct + " %)" + (av.resp ? " · " + av.bien + " bien" : "") + " · " + hechos + "/" + g.examenes.length + " exámenes"
+        : hechos ? hechos + "/" + g.examenes.length + " hechos · " + Math.round(ok * 100 / (tot || 1)) + "% bien" : "sin empezar";
       return '<div class="est-fila prog' + (hechos === g.examenes.length ? " dominado" : hechos ? " curso" : "") + '"><button class="est-tema" data-est="prog" data-a="' + esc(g.archivo) + '"><span class="n">📋</span> ' + esc(g.titulo) +
         '<span class="meta">Solo preguntas · ' + g.examenes.length + " exámenes de ~" + Math.round(g.preguntas / g.examenes.length) + " · " + g.preguntas + " preguntas · " +
-        (hechos ? hechos + "/" + g.examenes.length + " hechos · " + Math.round(ok * 100 / (tot || 1)) + "% bien" : "sin empezar") + "</span></button></div>";
+        estado + "</span></button></div>";
     }).join("");
   }
   function abrirPrograma(a) {
@@ -914,9 +917,31 @@
     if (!a) return null;
     var p = programas[a];
     if (!p) { cargarPrograma(a).then(function () { pintarPortada(); }).catch(function () {}); return null; }
-    var todas = todasPrograma(p), resp = 0, bien = 0;
-    todas.forEach(function (id) { var r = ultimaRespuesta(id); if (r !== null) { resp++; if (r) bien++; } });
-    return { archivo: a, titulo: p.titulo, n: todas.length, resp: resp, bien: bien, pct: todas.length ? Math.round(resp * 100 / todas.length) : 0 };
+    var todas = todasPrograma(p), hechas = hechasPrograma(a, p), bien = 0;
+    hechas.forEach(function (id) { if (ultimaRespuesta(id) === true) bien++; });
+    return { archivo: a, titulo: p.titulo, n: todas.length, resp: hechas.length, bien: bien, pct: todas.length ? Math.round(hechas.length * 100 / todas.length) : 0 };
+  }
+  // Las preguntas del programa que ha respondido DENTRO de él (cualquier examen, «al azar», falladas…),
+  // aunque no termine el examen (_d.ph[archivo]; Santi, 13-12-2026). La primera vez se rellena con el
+  // historial desde programa.desde (o desde un día antes del primer examen apuntado).
+  function hechasPrograma(a, p) {
+    if (!_d.ph) _d.ph = {};
+    if (!_d.phIni) _d.phIni = {};
+    var l = _d.ph[a] || (_d.ph[a] = []);
+    if (!_d.phIni[a]) {
+      var t0 = p.desde ? Date.parse(p.desde) / 1000 : desdePrimerExamen(a);
+      todasPrograma(p).forEach(function (id) {
+        var s = State.data.qs && State.data.qs[id];
+        if (s && Array.isArray(s.h) && s.h.some(function (h) { return h[0] >= t0; }) && l.indexOf(id) < 0) l.push(id);
+      });
+      _d.phIni[a] = 1; guardar();
+    }
+    return l;
+  }
+  function apuntarHecha(a, id) {
+    if (!_d.ph) _d.ph = {};
+    var l = _d.ph[a] || (_d.ph[a] = []);
+    if (l.indexOf(id) < 0) { l.push(id); guardar(); }
   }
   function apuntarFallo(a, id) {
     if (!_d.pf) _d.pf = {};
@@ -928,9 +953,11 @@
     var l = _d.pm[a] || (_d.pm[a] = []);
     if (l.indexOf(id) < 0) { l.push(id); guardar(); }
   }
-  // Al azar, pero primero lo que no ha visto nunca y lo que falló
-  function azarPrograma(p) {
-    var l = shuffle(todasPrograma(p)).map(function (id) { var r = ultimaRespuesta(id); return [id, r === false ? 0 : r === null ? 1 : 2]; });
+  // Al azar, pero primero lo que aún no ha hecho en este programa (lo nunca visto antes que nada),
+  // luego lo que falló y al final el resto (Santi, 13-12-2026: que el azar haga avanzar el recopilatorio)
+  function azarPrograma(p, a) {
+    var hechas = a ? hechasPrograma(a, p) : [];
+    var l = shuffle(todasPrograma(p)).map(function (id) { var r = ultimaRespuesta(id); return [id, hechas.indexOf(id) < 0 ? (r === null ? 0 : 1) : r === false ? 2 : 3]; });
     l.sort(function (x, y) { return x[1] - y[1]; });
     return l.slice(0, p.tam || 100).map(function (x) { return x[0]; });
   }
@@ -945,11 +972,13 @@
     (indice.temas || []).forEach(function (e) { ets[e.tema] = e; });
     var todas = todasPrograma(p), vistas = 0, bien = 0;
     todas.forEach(function (id) { var r = ultimaRespuesta(id); if (r !== null) { vistas++; if (r) bien++; } });
+    var hechasP = hechasPrograma(a, p).length, faltan = todas.length - hechasP;
     var fall = repasarPrograma(a, p), nFall = falladasPrograma(a, p).length, nMarc = fall.length - nFall, sig = -1, yaBien = fall.filter(function (id) { return ultimaRespuesta(id) === true; }).length;
     p.examenes.forEach(function (_, i) { if (sig < 0 && !intentos(a, i).length) sig = i; });
     var h = '<div class="est-top"><button class="est-salir" data-acc="salir">← Salir</button><div class="est-tit">📋 ' + esc(p.titulo) + "</div></div>";
     h += '<div class="est-pag"><h2>📋 ' + esc(p.titulo) + "</h2>";
     h += '<div class="est-meta">' + todas.length + " preguntas · " + p.examenes.length + " exámenes · " + vistas + " respondidas alguna vez · " + bien + " bien la última vez</div>";
+    h += '<div class="est-meta"><b>Llevas ' + hechasP + " de " + todas.length + " hechas aquí (" + Math.round(hechasP * 100 / (todas.length || 1)) + " %)</b>, contando los exámenes al azar y los que dejas a medias · quedan " + faltan + " sin hacer.</div>";
     if (p.intro) h += '<div class="est-txt">' + md(p.intro) + "</div>";
     if (planDe(a)) h += planHTML(planDe(a), true);
     h += '<div class="est-prog-temas">' + p.temas.map(function (n) {
@@ -987,7 +1016,7 @@
     var lf = intentos(a, "fall"), lz = intentos(a, "azar");
     h += '<div class="est-botones">' + (nFall ? '<button data-acc="pex" data-i="fallsolo">❌ Solo las falladas (' + nFall + ")</button>" : "") +
       (fall.length ? '<button data-acc="pex" data-i="fall">❌🔖 Falladas y marcadas (' + fall.length + (nMarc ? " · " + nFall + " falladas y " + nMarc + " marcadas 🤔🎲🔖" : "") + (yaBien ? " · " + yaBien + " ya acertadas después" : "") + ")</button>" : "") +
-      '<button data-acc="pex" data-i="azar">🎲 Un examen al azar de ' + Math.min(todas.length, p.tam || 100) + " (primero lo no visto y lo fallado)</button></div>";
+      '<button data-acc="pex" data-i="azar">🎲 Un examen al azar de ' + Math.min(todas.length, p.tam || 100) + (faltan ? " (primero las " + faltan + " sin hacer)" : " (primero lo fallado)") + "</button></div>";
     h += diarioHTML(a);
     if (lf.length || lz.length) h += '<p class="est-ayuda">' + [lf.length ? "Falladas, la última vez: " + lf[lf.length - 1].ok + "/" + lf[lf.length - 1].n : "", lz.length ? "Al azar, la última vez: " + lz[lz.length - 1].ok + "/" + lz[lz.length - 1].n : ""].filter(Boolean).join(" · ") + "</p>";
     h += '<p class="est-ayuda">Cada examen tiene siempre las mismas preguntas, en otro orden cada vez, para que veas cómo sube la nota al repetirlo. Lo que respondes aquí cuenta para el avance, los repasos y el plan como cualquier otra pregunta. «❌ Repasar…» junta las que has fallado alguna vez en este repaso y las que marcaste con «🤔 Dudo» o «🎲 Adivino», aunque las acertaras.</p>';
@@ -1008,7 +1037,7 @@
     var ids;
     if (i === "fall") ids = repasarPrograma(a, p).slice();
     else if (i === "fallsolo") ids = falladasPrograma(a, p).slice();
-    else if (i === "azar") ids = azarPrograma(p);
+    else if (i === "azar") ids = azarPrograma(p, a);
     else if (i === "avtodos") ids = [].concat.apply([], (p.avisos || []).map(function (av) { return av.ids || []; }));
     else if (/^av\d+$/.test(i)) ids = (p.avisos && p.avisos[+i.slice(2)] && p.avisos[+i.slice(2)].ids) || [];
     else ids = p.examenes[+i];
@@ -1037,6 +1066,7 @@
     try {
       var act = progActivo || _d.pAct, x = q && !ya && ses.answers[q.id];
       if (act && x && act.ids.indexOf(q.id) >= 0) {
+        apuntarHecha(act.a, q.id);
         if (!x.wasCorrect) apuntarFallo(act.a, q.id);
         if (x.conf === 2 || x.conf === 3) apuntarMarca(act.a, q.id);
       }

@@ -11,8 +11,15 @@ html = html.replace(/<script[^>]*src="(acceso|sync)\.js[^"]*"[^>]*><\/script>/g,
            .replace(/<script src="(entrenador|entrenador_ia|plan_examen|estudio)\.js[^"]*"><\/script>/g,
                     (m, n) => "<script>" + fs.readFileSync(path.join(raiz, n + ".js"), "utf8").replace(/<\/script>/g, "<\\/script>") + "</script>");
 const errores = [];
+const prog0 = JSON.parse(fs.readFileSync(path.join(raiz, "estudio/histo21", ARCH), "utf8")), todas0 = [].concat(...prog0.examenes);
 const dom = new JSDOM(html, { runScripts: "dangerously", url: "https://medicopirata.github.io/medicina91143/" + pag, pretendToBeVisual: true,
-  beforeParse(w) { w.MPSync = { usar() {} }; w.alert = (m) => errores.push("alert: " + m); w.confirm = () => true; w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = () => {};
+  beforeParse(w) {
+    // 400 respondidas del recopilatorio después de publicarlo (1 de cada 4 mal) y 3 marcadas con 🔖
+    const t0 = Math.floor(Date.now() / 1000), qs0 = {};
+    todas0.slice(0, 400).forEach((id, k) => { qs0[id] = { a: 1, c: k % 4 ? 1 : 0, h: [[t0, k % 4 ? 1 : 0]] }; });
+    [todas0[1], todas0[2], todas0[500]].forEach((id) => { qs0[id] = Object.assign(qs0[id] || {}, { m: 1 }); });
+    w.localStorage.setItem("histo21_study_v1", JSON.stringify({ qs: qs0 }));
+    w.MPSync = { usar() {} }; w.alert = (m) => errores.push("alert: " + m); w.confirm = () => true; w.scrollTo = () => {}; w.Element.prototype.scrollIntoView = () => {};
     w.fetch = (url) => { const f = path.join(raiz, String(url).split("?")[0]);
       return Promise.resolve(fs.existsSync(f) ? { ok: true, json: () => Promise.resolve(JSON.parse(fs.readFileSync(f, "utf8"))) } : { ok: false, status: 404 }); };
     w.console.warn = (...a) => errores.push(a.join(" ")); w.console.error = (...a) => errores.push(a.join(" ")); } });
@@ -30,10 +37,7 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   const BY = new Map(w.eval("ALL_QUESTIONS").map((q) => [q.id, q]));
   ok(todas.every((i) => BY.has(i)), "todas existen en la plataforma");
   // avance: responde 400 del recopilatorio
-  const S = w.eval("State.data.qs"), t = Math.floor(Date.now() / 1000);
-  todas.slice(0, 400).forEach((id, k) => { S[id] = { a: 1, c: k % 4 ? 1 : 0, h: [[t, k % 4 ? 1 : 0]] }; });
   const fall = todas.filter((_, k) => k < 400 && k % 4 === 0);            // 100 falladas
-  const marc = [todas[1], todas[2], todas[500]]; marc.forEach((id) => { S[id] = Object.assign(S[id] || {}, { m: 1 }); });  // 🔖
   w.Estudio.abrir && w.dispatchEvent(new w.Event("focus"));
   w.eval("App.updateCounts && App.updateCounts()");
   const pctEsp = Math.round(400 * 100 / todas.length);
