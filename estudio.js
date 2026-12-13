@@ -244,13 +244,15 @@
       if (s && s.bat) { batN += s.bat.n; batHechas += s.bat.hechas; batBien += s.bat.bien; }
     });
     pct = lista.length ? Math.round(pct * 100 / lista.length) : 0;
-    var h = '<summary><b>📖 Sala de estudio</b> <span class="sub">· estudia los temas uno a uno, sabiendo qué cae · ' + hechos + "/" + lista.length + " estudiados · " + pct + "%" + (nCamb ? ' · <span class="est-nuevo">🆕 ' + nCamb + (nCamb === 1 ? " lección cambiada" : " lecciones cambiadas") + "</span>" : "") + "</span></summary>";
+    var av = avancePrograma(), pctTxt = av ? av.pct + "% del recopilatorio (" + av.resp + "/" + av.n + ")" : pct + "%";
+    if (av) pct = av.pct;
+    var h = '<summary><b>📖 Sala de estudio</b> <span class="sub">· estudia los temas uno a uno, sabiendo qué cae · ' + hechos + "/" + lista.length + " estudiados · " + pctTxt + (nCamb ? ' · <span class="est-nuevo">🆕 ' + nCamb + (nCamb === 1 ? " lección cambiada" : " lecciones cambiadas") + "</span>" : "") + "</span></summary>";
     h += '<div class="est-cuerpo">';
     h += '<div class="est-prog"><div class="est-prog-barra">' + ["dominado", "hecho", "curso"].map(function (c) {
       return cuenta[c] ? '<div class="' + c + '" style="width:' + (cuenta[c] * 100 / lista.length) + '%"></div>' : "";
     }).join("") + "</div>";
     h += '<div class="est-prog-ley"><span><i class="dominado"></i>' + cuenta.dominado + " dominados</span><span><i class=\"hecho\"></i>" + cuenta.hecho + " estudiados</span><span><i class=\"curso\"></i>" + cuenta.curso + " a medias</span><span><i></i>" + cuenta.nada + " sin empezar</span></div>";
-    h += '<div class="est-prog-num"><div><b>' + pct + "%</b><span>de la asignatura</span></div><div><b>" + Math.round(minHechos / 60 * 10) / 10 + "/" + Math.round(minTot / 60) + " h</b><span>de lectura</span></div>" +
+    h += '<div class="est-prog-num"><div><b>' + pct + "%</b><span>" + (av ? "del recopilatorio respondido · " + av.bien + " bien" : "de la asignatura") + "</span></div><div><b>" + Math.round(minHechos / 60 * 10) / 10 + "/" + Math.round(minTot / 60) + " h</b><span>de lectura</span></div>" +
       (batN ? "<div><b>" + batBien + "/" + batN + "</b><span>baterías bien (" + batHechas + " hechas)</span></div>" : "") + "</div></div>";
     if (sig) {
       var ss = _d.t[sig.tema];
@@ -897,9 +899,24 @@
     return l;
   }
   // Falladas y marcadas con duda, juntas y sin repetir: lo que repasa «❌ Repasar…»
+  // (13-12-2026) también las marcadas con 🔖 en la plataforma mientras sigan marcadas
+  function marcadasBM(p) { return todasPrograma(p).filter(function (id) { var s = State.data.qs && State.data.qs[id]; return !!(s && s.m); }); }
   function repasarPrograma(a, p) {
-    var f = falladasPrograma(a, p), m = marcadasPrograma(a, p);
-    return f.concat(m.filter(function (id) { return f.indexOf(id) < 0; }));
+    var f = falladasPrograma(a, p), m = marcadasPrograma(a, p).concat(marcadasBM(p));
+    var out = f.slice();
+    m.forEach(function (id) { if (out.indexOf(id) < 0) out.push(id); });
+    return out;
+  }
+  // Avance de la asignatura medido con un recopilatorio (indice.avance; Histología, Santi 13-12-2026):
+  // lo respondido de él, de 0 a 100. null si no hay o aún no se ha cargado (lo carga y repinta).
+  function avancePrograma() {
+    var a = indice && indice.avance;
+    if (!a) return null;
+    var p = programas[a];
+    if (!p) { cargarPrograma(a).then(function () { pintarPortada(); }).catch(function () {}); return null; }
+    var todas = todasPrograma(p), resp = 0, bien = 0;
+    todas.forEach(function (id) { var r = ultimaRespuesta(id); if (r !== null) { resp++; if (r) bien++; } });
+    return { archivo: a, titulo: p.titulo, n: todas.length, resp: resp, bien: bien, pct: todas.length ? Math.round(resp * 100 / todas.length) : 0 };
   }
   function apuntarFallo(a, id) {
     if (!_d.pf) _d.pf = {};
@@ -968,7 +985,8 @@
     });
     h += "</div>";
     var lf = intentos(a, "fall"), lz = intentos(a, "azar");
-    h += '<div class="est-botones">' + (fall.length ? '<button data-acc="pex" data-i="fall">❌ Repasar las que he fallado o marcado con duda (' + fall.length + (nMarc ? " · " + nFall + " falladas y " + nMarc + " marcadas 🤔🎲" : "") + (yaBien ? " · " + yaBien + " ya acertadas después" : "") + ")</button>" : "") +
+    h += '<div class="est-botones">' + (nFall ? '<button data-acc="pex" data-i="fallsolo">❌ Solo las falladas (' + nFall + ")</button>" : "") +
+      (fall.length ? '<button data-acc="pex" data-i="fall">❌🔖 Falladas y marcadas (' + fall.length + (nMarc ? " · " + nFall + " falladas y " + nMarc + " marcadas 🤔🎲🔖" : "") + (yaBien ? " · " + yaBien + " ya acertadas después" : "") + ")</button>" : "") +
       '<button data-acc="pex" data-i="azar">🎲 Un examen al azar de ' + Math.min(todas.length, p.tam || 100) + " (primero lo no visto y lo fallado)</button></div>";
     h += diarioHTML(a);
     if (lf.length || lz.length) h += '<p class="est-ayuda">' + [lf.length ? "Falladas, la última vez: " + lf[lf.length - 1].ok + "/" + lf[lf.length - 1].n : "", lz.length ? "Al azar, la última vez: " + lz[lz.length - 1].ok + "/" + lz[lz.length - 1].n : ""].filter(Boolean).join(" · ") + "</p>";
@@ -989,6 +1007,7 @@
   function lanzarPrograma(a, p, i) {
     var ids;
     if (i === "fall") ids = repasarPrograma(a, p).slice();
+    else if (i === "fallsolo") ids = falladasPrograma(a, p).slice();
     else if (i === "azar") ids = azarPrograma(p);
     else if (i === "avtodos") ids = [].concat.apply([], (p.avisos || []).map(function (av) { return av.ids || []; }));
     else if (/^av\d+$/.test(i)) ids = (p.avisos && p.avisos[+i.slice(2)] && p.avisos[+i.slice(2)].ids) || [];
@@ -1865,7 +1884,7 @@
     if (!indice) return null;
     var todos = indice.temas || [], l = todos.filter(entraTema), d0 = new Date(); d0.setHours(0, 0, 0, 0); d0 = d0.getTime();
     var np = parcialObjetivo();
-    var r = { total: l.length, fuera: todos.length - l.length, parcial: np, estudiados: 0, hoy: [], medias: [], siguiente: null, repasar: queRepasar(l).slice(0, 3), programas: [], dias: [] };
+    var r = { avance: avancePrograma(), total: l.length, fuera: todos.length - l.length, parcial: np, estudiados: 0, hoy: [], medias: [], siguiente: null, repasar: queRepasar(l).slice(0, 3), programas: [], dias: [] };
     for (var i = 13; i >= 0; i--) { var dd = new Date(); dd.setDate(dd.getDate() - i); var x = diaSala(claveHoy(dd)); if (x) r.dias.push({ k: claveHoy(dd), a: x.a, t: x.t }); }
     l.forEach(function (e) {
       var s = _d.t[e.tema];

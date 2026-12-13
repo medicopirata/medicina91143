@@ -184,6 +184,12 @@ def main():
             if not p["plan"].get("examen"): errores.append("%s: el plan no tiene fecha de examen" % nom)
             programas[-1]["plan"] = p["plan"]
     salida = {"asignatura": PLATAFORMA[clave][1], "temas": indice}
+    # programa.avance (Histología, 13-12-2026): el % de avance de la sala se mide con él y sale el primero
+    con_avance = [g for g in programas if json.load(open(os.path.join(carpeta, g["archivo"]), encoding="utf-8")).get("avance")]
+    if len(con_avance) > 1: errores.append("más de un programa con «avance»: " + ", ".join(g["archivo"] for g in con_avance))
+    if con_avance:
+        salida["avance"] = con_avance[0]["archivo"]
+        programas = con_avance[:1] + [g for g in programas if g is not con_avance[0]]
     if programas: salida["programas"] = programas
     json.dump(salida, open(os.path.join(carpeta, "indice.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     for e in errores_suaves: print("· aviso:", e)
