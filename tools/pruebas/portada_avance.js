@@ -18,3 +18,12 @@ const av = est && est.sala && est.sala.avance;
 ok(av && av.resp === 250 && av.bien === 183 && av.n === [].concat(...prog.examenes).length && av.pct === Math.round(25000 / av.n), "portada: " + JSON.stringify(av));
 const m = win.MesaDatos.resumir(p, {}, { histo21: ind }).asignaturas.find((a) => a.k === "histo21");
 ok(m && m.sala && m.sala.avance && m.sala.avance.pct === av.pct, "mesa.json lleva el avance: " + JSON.stringify(m && m.sala && m.sala.avance));
+
+// Fisiología I: el avance es el de «Exámenes marcados» (6 exámenes de ~187), que la plataforma deja en _extras/fisio1_study_v1_avance (Santi, 13-12-2026)
+const indF = JSON.parse(fs.readFileSync(path.join(raiz, "estudio/fisio1/indice.json"), "utf8"));
+const pF = { _extras: { fisio1_study_v1_avance: { v: JSON.stringify({ titulo: "Exámenes marcados", n: 1122, resp: 780, bien: 770, t: 1 }) } } };
+const estF = win.estadosPortada(pF, {}, { fisio1: indF }).find((s) => s.a.k === "fisio1");
+const avF = estF && estF.sala && estF.sala.avance;
+ok(avF && avF.n === 1122 && avF.resp === 780 && avF.bien === 770 && avF.pct === 70 && avF.titulo === "Exámenes marcados", "fisio1 con exámenes marcados: " + JSON.stringify(avF));
+const mF = win.MesaDatos.resumir(pF, {}, { fisio1: indF }).asignaturas.find((a) => a.k === "fisio1");
+ok(mF && mF.sala && mF.sala.avance && mF.sala.avance.pct === 70, "mesa.json lleva el de fisio1");

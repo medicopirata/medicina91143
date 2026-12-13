@@ -99,6 +99,9 @@
         hechasAv.forEach(function (id) { if (fallAv.indexOf(id) < 0) bienAv++; });
         avance = { titulo: avP.titulo, n: avP.preguntas, resp: hechasAv.length, bien: bienAv, pct: avP.preguntas ? Math.round(hechasAv.length * 100 / avP.preguntas) : 0 };
       }
+      // Sin recopilatorio en la sala: el que deja la propia plataforma (Fisiología I: «Exámenes marcados»; Santi, 13-12-2026)
+      var avX = !avance && extra(prog, clave + "_avance");
+      if (avX && avX.n) avance = { titulo: avX.titulo || "Exámenes marcados", n: avX.n, resp: avX.resp || 0, bien: avX.bien || 0, pct: Math.round((avX.resp || 0) * 100 / avX.n) };
       var leidos = 0, aMedias = null, toca = [], cambiadas = [];
       ind.forEach(function (t) {
         var s = est[t.tema];

@@ -55,5 +55,9 @@ function ok(c, m) { if (!c) { console.error("✗ " + m); process.exitCode = 1; }
   A.startExamFlagged("fm");
   const ses = w.eval("State.session.questions.map(q => q.id)");
   ok(ses.length === esperFM.size && ses.every((id) => esperFM.has(id)), "lanza las falladas y las marcadas, sin repetir (" + ses.length + ")");
+  // Avance para la Mesa de la oficina (Santi, 13-12-2026): fisio1_study_v1_avance con lo hecho de los exámenes marcados
+  const av = JSON.parse(w.localStorage.getItem("fisio1_study_v1_avance") || "null");
+  const hechasP = pool.filter((q) => Sq[q.id] && Sq[q.id].a).length;
+  ok(av && av.n === pool.length && av.resp === hechasP && av.bien === hechasP - 3 && /^Exámenes marcados/.test(av.titulo), "deja el avance: " + JSON.stringify(av));
   ok(errores.length === 0, "sin errores: " + errores.join(" | "));
 })();
