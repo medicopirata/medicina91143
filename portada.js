@@ -90,7 +90,14 @@
     // Sala de estudio
     var sala = null;
     if (a.sala) {
-      var est = (extra(prog, clave + "_estudio") || {}).t || {}, ind = (indices[a.k] || {}).temas || [];
+      var estTodo = extra(prog, clave + "_estudio") || {}, est = estTodo.t || {}, ind = (indices[a.k] || {}).temas || [];
+      // Avance medido con el recopilatorio (indice.avance; Santi, 13-12-2026): lo hecho dentro de él (_estudio.ph)
+      var avA = (indices[a.k] || {}).avance, avP = avA && ((indices[a.k].programas || []).filter(function (g) { return g.archivo === avA; })[0]), avance = null;
+      if (avP && estTodo.ph && estTodo.ph[avA]) {
+        var hechasAv = estTodo.ph[avA], bienAv = 0;
+        hechasAv.forEach(function (id) { var hh = (qs[id] || {}).h; if (hh && hh.length && hh[hh.length - 1][1] === 1) bienAv++; });
+        avance = { titulo: avP.titulo, n: avP.preguntas, resp: hechasAv.length, bien: bienAv, pct: avP.preguntas ? Math.round(hechasAv.length * 100 / avP.preguntas) : 0 };
+      }
       var leidos = 0, aMedias = null, toca = [], cambiadas = [];
       ind.forEach(function (t) {
         var s = est[t.tema];
@@ -107,7 +114,7 @@
         } else if (s.paso && !aMedias) aMedias = t;
       });
       var siguiente = ind.filter(function (t) { return !(est[t.tema] && est[t.tema].fin); })[0] || null;
-      sala = { total: ind.length, leidos: leidos, aMedias: aMedias, siguiente: siguiente, toca: toca.sort(function (x, y) { return (y.t.peso || 0) - (x.t.peso || 0) || y.hace - x.hace; }), cambiadas: cambiadas };
+      sala = { total: ind.length, leidos: leidos, aMedias: aMedias, siguiente: siguiente, toca: toca.sort(function (x, y) { return (y.t.peso || 0) - (x.t.peso || 0) || y.hace - x.hace; }), cambiadas: cambiadas, avance: avance };
     }
     return { a: a, vencidas: vencidas, vistas: vistas, acierto: intentos ? Math.round(bien * 100 / intentos) : null, semana: semana, ultima: ult,
              meta: meta, foto: foto, hace7: hace7, confus: confus, sala: sala, conv: ex.convocatoria || "enero", ex: ex };
