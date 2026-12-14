@@ -91,10 +91,10 @@
         {
           titulo: "Para el futuro · preguntas de Daypo (red SharkCrew, Medicina UCA)",
           asignaturas: [
-            { nombre: "Infecciosas, Autoinmunes y Ap. Locomotor", emoji: "🦠", archivo: "plataforma_infecciosas.html", n: 370,
-              nota: "370 · Daypo SharkCrew 2023 (infecciosas y reumatología)" },
-            { nombre: "Medicina Física y Rehabilitación", emoji: "🦽", archivo: "plataforma_rehabilitacion.html", n: 295,
-              nota: "295 · Daypo 2023 y examen de junio 2024" },
+            { nombre: "Infecciosas, Autoinmunes y Ap. Locomotor", emoji: "🦠", archivo: "plataforma_infecciosas.html", n: 361,
+              nota: "361 · Daypo SharkCrew 2023 (infecciosas y reumatología)" },
+            { nombre: "Medicina Física y Rehabilitación", emoji: "🦽", archivo: "plataforma_rehabilitacion.html", n: 293,
+              nota: "293 · Daypo 2023 y examen de junio 2024" },
           ]
         },
       ]
@@ -106,16 +106,16 @@
         {
           titulo: "Para el futuro · preguntas de Daypo (red SharkCrew, Medicina UCA)",
           asignaturas: [
-            { nombre: "Cardiocirculatorio", emoji: "❤️", archivo: "plataforma_cardiocirc.html", n: 283,
-              nota: "283 · cardiología (con ECG e imagen) y cirugía vascular, 2024" },
-            { nombre: "Respiratorio", emoji: "🫁", archivo: "plataforma_respiratorio.html", n: 114,
-              nota: "114 · neumología, 2025" },
-            { nombre: "Oftalmología", emoji: "👁️", archivo: "plataforma_oftalmologia.html", n: 704,
-              nota: "704 · 188 con imagen, 2024" },
+            { nombre: "Cardiocirculatorio", emoji: "❤️", archivo: "plataforma_cardiocirc.html", n: 276,
+              nota: "276 · cardiología (con ECG e imagen) y cirugía vascular, 2024" },
+            { nombre: "Respiratorio", emoji: "🫁", archivo: "plataforma_respiratorio.html", n: 113,
+              nota: "113 · neumología, 2025" },
+            { nombre: "Oftalmología", emoji: "👁️", archivo: "plataforma_oftalmologia.html", n: 676,
+              nota: "676 · 175 con imagen, 2024" },
             { nombre: "Otorrinolaringología", emoji: "👂", archivo: "plataforma_orl.html", n: 47,
               nota: "47 · preguntas de clase 2025" },
-            { nombre: "Dermatología", emoji: "🧴", archivo: "plataforma_dermatologia.html", n: 409,
-              nota: "409 · 263 con imagen, 2023" },
+            { nombre: "Dermatología", emoji: "🧴", archivo: "plataforma_dermatologia.html", n: 402,
+              nota: "402 · 262 con imagen, 2023" },
           ]
         },
       ]
@@ -129,10 +129,10 @@
           asignaturas: [
             { nombre: "Oncología, Geriatría y Paliativos", emoji: "🧓", archivo: "plataforma_geriatria.html", n: 78,
               nota: "78 · geriatría y paliativos, 2026" },
-            { nombre: "Medicina Familiar y Urgencias", emoji: "🏥", archivo: "plataforma_mfyc.html", n: 143,
-              nota: "143 · medicina de familia, 2025" },
-            { nombre: "Anatomía Patológica Especial", emoji: "🧫", archivo: "plataforma_apesp.html", n: 219,
-              nota: "219 · con el examen de junio 2020, 2025" },
+            { nombre: "Medicina Familiar y Urgencias", emoji: "🏥", archivo: "plataforma_mfyc.html", n: 141,
+              nota: "141 · medicina de familia, 2025" },
+            { nombre: "Anatomía Patológica Especial", emoji: "🧫", archivo: "plataforma_apesp.html", n: 218,
+              nota: "218 · con el examen de junio 2020, 2025" },
           ]
         },
       ]

@@ -25,19 +25,19 @@ PLATAFORMAS = [
     ("infecciosas", "Infecciosas, Autoinmunes y Aparato Locomotor", "🦠", [
         (715164, "shark-crew-and-colaboradores-infecciosas-reumatologia.html", "Infecciosas y Reumatología", "SharkCrew y colaboradores", 500276, "2023-05-22")]),
     ("rehabilitacion", "Medicina Física y Rehabilitación", "🦽", [
-        (723155, "rehabilitacion-minipug.html", "Rehabilitación «MINIPUG»", "idu 514639", 514639, "2023-06-05"),
+        (723155, "rehabilitacion-minipug.html", "Rehabilitación «MINIPUG»", "cuenta anónima", 514639, "2023-06-05"),
         (864984, "rehab-junio-2024.html", "Rehab junio 2024 (examen)", "Kakiwilly", 604443, "2024-06-24")]),
     ("cardiocirc", "Cardiocirculatorio (Medicina y Cirugía)", "❤️", [
-        (867452, "patatas-alioli.html", "Cardiología «Patatas con alioli»", "idu 514639", 514639, "2024-07-02"),
-        (867484, "ensaladilla-rusa.html", "Cirugía vascular «Ensaladilla rusa»", "idu 514639", 514639, "2024-07-02")]),
+        (867452, "patatas-alioli.html", "Cardiología «Patatas con alioli»", "cuenta anónima", 514639, "2024-07-02"),
+        (867484, "ensaladilla-rusa.html", "Cirugía vascular «Ensaladilla rusa»", "cuenta anónima", 514639, "2024-07-02")]),
     ("respiratorio", "Respiratorio (Medicina y Cirugía)", "🫁", [
         (1022964, "bocaillo-tortilla.html", "Neumología «Bocaillo de tortilla»", "Kakiwilly", 604443, "2025-06-18")]),
     ("oftalmologia", "Oftalmología", "👁️", [
-        (829559, "ojos-pollo.html", "Oftalmología «OJOS DE POLLO»", "idu 514639", 514639, "2024-04-23")]),
+        (829559, "ojos-pollo.html", "Oftalmología «OJOS DE POLLO»", "cuenta anónima", 514639, "2024-04-23")]),
     ("orl", "Otorrinolaringología", "👂", [
         (940936, "preguntas-clase-ano-2025-orl.html", "ORL · preguntas de clase 2025", "Kakiwilly", 604443, "2025-01-20")]),
     ("dermatologia", "Dermatología", "🧴", [
-        (770146, "ay-mi-cuqui.html", "Dermatología y ETS «AY MI CUQUI !!!»", "idu 514639", 514639, "2023-11-20")]),
+        (770146, "ay-mi-cuqui.html", "Dermatología y ETS «AY MI CUQUI !!!»", "cuenta anónima", 514639, "2023-11-20")]),
     ("geriatria", "Oncología, Geriatría y Cuidados Paliativos", "🧓", [
         (1195254, "me-muero-1.html", "Geriatría y paliativos «Me muero»", "Kakiwilly", 604443, "2026-06-12")]),
     ("mfyc", "Medicina Familiar y Comunitaria y Urgencias", "🏥", [
@@ -53,6 +53,19 @@ EXISTENTES = [
 ]
 # Preguntas de broma del autor (no son de examen) o con opciones que son imágenes que el test no trae
 EXCLUIR = {715164: {1, 338, 378}, 723155: {231, 232}, 770146: {443, 449}}
+# Revisión del 14-12-2026 (tras publicar 418c4a5): duda del autor en su nota u opciones, opciones de relleno
+# o de broma («Esta no», «NO VALE», «.», memes), fichas de respuesta abierta, opciones que faltan («-», «[...]»)
+# y las que el autor marca «REPETIDA» (su gemela ya está)
+EXCLUIR_DUDA = {715164: {134, 142, 143, 151, 231, 319, 339, 376, 377},
+                723155: {115, 187},
+                770146: {327, 337, 383, 385, 388, 400, 401},
+                829559: {181, 184, 186, 315, 344, 351, 423, 424, 425, 426, 427, 428, 429, 430, 431, 432, 433, 434, 435, 436, 437, 438, 439, 440, 441, 442, 491, 492},
+                867484: {93, 94, 95, 96, 97, 98, 99},
+                1011085: {155},
+                1014651: {84, 134},
+                1022964: {88}}
+# Clave firme y coherente, pero la nota del autor lleva palabrotas: se carga sin la nota
+SIN_NOTA = {715164: {42}, 770146: {435}, 1022964: {49}, 1195254: {79}}
 BLOQUE = 100
 DUDA = re.compile(r"no estoy segur|anulad|con dudas|un poco de duda|ni idea|no s[eé] cu[aá]l|no lo s[eé]|hay divisi[oó]n|no se cual", re.I)
 IMAGEN = re.compile(r"(?:\ben la|\bla siguiente|\besta|\bde la|\bver)\s+imagen(?!\s+al\s+lado)|imagen\s*(?:n[ºo°]\s*\d|\d|[A-H]\b)|que se muestra|se muestra a continuaci|\bla figura\b|\bla foto(?:grafía)?\b", re.I)
@@ -109,6 +122,8 @@ def filtra(origen, clave, test, cuenta, vistos, seco, saltar=()):
     for i, q in enumerate(todas, 1):
         if i in EXCLUIR.get(ntest, ()):
             cuenta["broma del autor o sin la imagen de las opciones"] += 1; continue
+        if i in EXCLUIR_DUDA.get(ntest, ()):
+            cuenta["duda, relleno o broma (revisión)"] += 1; continue
         if i in saltar:
             cuenta["ya estaba en la plataforma"] += 1; continue
         if q["tipo"] != "0" or len(q["key"]) != len(q["ops"]) or q["key"].count("2") != 1:
@@ -136,7 +151,7 @@ def filtra(origen, clave, test, cuenta, vistos, seco, saltar=()):
             p["img"] = rel
             cuenta["con imagen"] += 1
         partes = []
-        if q["h"]: partes.append("Nota del autor del test: " + q["h"])
+        if q["h"] and i not in SIN_NOTA.get(ntest, ()): partes.append("Nota del autor del test: " + q["h"])
         partes.append("Fuente: Daypo «%s» (%s, idu %d; red SharkCrew, Medicina UCA), %s, pregunta %d. "
                       "Clave del autor del test." % (nombre, autor, idu, "-".join(reversed(fecha.split("-"))), i))
         p["exp"] = "\n\n".join(partes)
