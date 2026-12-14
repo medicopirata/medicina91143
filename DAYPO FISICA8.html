@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Óptica y Colores (Daypo SharkCrew)</title>
+
+<style>
+:root {
+  --primary: #2c3e50; --accent: #3498db; --success: #27ae60;
+  --error: #c0392b; --warning: #f39c12; --bg: #f4f6f7;
+}
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: var(--bg); max-width: 900px; margin: auto; padding: 20px;
+}
+h1 { color: var(--primary); text-align: center; }
+
+/* Estilos de la Tarjeta */
+.question-card {
+  background: white; border-radius: 8px; padding: 20px;
+  box-shadow: 0 2px 5px rgba(0,0,0,.1);
+  border-left: 5px solid var(--accent);
+  margin-bottom: 20px;
+  position: relative; /* Para posicionar el checkbox */
+}
+
+/* Checkbox para marcar */
+.mark-container {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 10px;
+  font-size: 0.9em;
+  color: var(--primary);
+  font-weight: bold;
+}
+.mark-container input {
+  margin-right: 8px;
+  transform: scale(1.3);
+  cursor: pointer;
+}
+
+.question-text {
+  font-size: 1.1em; font-weight: 600; margin-bottom: 15px;
+}
+.options-grid { display: grid; gap: 8px; }
+.option-btn {
+  padding: 10px; border: 1px solid #ddd; border-radius: 6px;
+  cursor: pointer; background: #fff; text-align: left;
+  transition: all 0.2s;
+}
+.option-btn:hover:not(:disabled) { background: #eef; }
+.option-btn.correct { background: #d4edda; color: #155724; border-color: #c3e6cb; }
+.option-btn.incorrect { background: #f8d7da; color: #721c24; border-color: #f5c6cb; }
+
+.feedback { margin-top: 10px; display: none; padding: 10px; background: #f8f9fa; border-radius: 5px; }
+.feedback.show { display: block; }
+
+/* Sección de Finalizar y Botones */
+#controls-area {
+  margin-top: 40px;
+  text-align: center;
+  padding: 20px;
+  background: white;
+  border-radius: 8px;
+  box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+}
+
+.action-btn {
+  background: var(--primary); color: white; border: none;
+  padding: 12px 24px; font-size: 1em; border-radius: 6px;
+  cursor: pointer; margin: 5px;
+  transition: background 0.3s;
+}
+.action-btn:hover { background: #34495e; }
+
+.restart-options {
+  display: none; /* Oculto al principio */
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 20px;
+}
+.restart-options button {
+  background: var(--accent);
+}
+.restart-options button:hover { background: #2980b9; }
+
+</style>
+</head>
+
+<body>
+
+<h1>Quiz de Óptica, Visión y Color · Física Médica</h1>
+
+<div id="quiz-container"></div>
+
+<div id="controls-area">
+  <button id="finish-btn" class="action-btn" onclick="showEndOptions()">🏁 Finalizar y Ver Opciones</button>
+  
+  <div id="restart-menu" class="restart-options">
+    <h3>¿Cómo deseas continuar?</h3>
+    <p id="stats-summary"></p>
+    <button class="action-btn" onclick="restartQuiz('all')">🔄 Rehacer el cuestionario entero</button>
+    <button class="action-btn" onclick="restartQuiz('marked')">🔖 Hacer solo las preguntas marcadas</button>
+    <button class="action-btn" onclick="restartQuiz('failed')">❌ Hacer solo las preguntas falladas</button>
+    <button class="action-btn" onclick="restartQuiz('failed_marked')">⚠️ Hacer falladas y marcadas</button>
+  </div>
+</div>
+
+<script>
+// --- TU DATA ---
+const quizData = [
+    {"id": 1, "question": "Las Lentes...", "options": ["a. bicóncavas convergen los rayos de luz", "b. biconvexas convergen los rayos de luz", "c. biconvexas divergen rayos de luz", "d. a y c"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 1. Clave del autor del test."},
+    {"id": 2, "question": "El ojo miope tiene el punto remoto:", "options": ["a. más lejano", "b. igual", "c. más cerca", "d. no tiene punto remoto"], "correct": 2, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 2. Clave del autor del test."},
+    {"id": 3, "question": "El ojo hipermétrope corrige su defecto:", "options": ["a. con un lente cilíndrica", "b. con una lente convergente", "c. con una lente divergente", "d. con una lente bifocal"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 3. Clave del autor del test."},
+    {"id": 4, "question": "El ojo miope corrige su defecto:", "options": ["a. con una lente divergente", "b. con una lente convergente", "c. al crecer el ojo (al pasar de niño a adulto)", "d. la miopía es incorregible"], "correct": 0, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 4. Clave del autor del test."},
+    {"id": 5, "question": "Las aberraciones cromáticas se deben a :", "options": ["a. las impurezas en el aire", "b. a que todos los rayos no son paraxiales", "c. a que los distintos colores viajan a distinta velocidad en las lentes", "d. a que los distintos colores viajan a la misma velocidad en las lentes"], "correct": 2, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 5. Clave del autor del test."},
+    {"id": 6, "question": "El punto remoto de un ojo emétrope tendra su conjugado en :", "options": ["a. en el cristalino", "b. en el infinito", "c. en la retina", "d. a 17 mm por delante del ojo"], "correct": 2, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 6. Clave del autor del test."},
+    {"id": 7, "question": "El punto remoto de un ojo emétrope esta en :", "options": ["a. en el cristalino", "b. en el infinito", "c. en la retina", "d. a 17mm por delante del ojo"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 7. Clave del autor del test."},
+    {"id": 8, "question": "si el punto remoto de su ojo esta situado a +2 metros del ojo, usted tendrá", "options": ["a. miopía de -0,5 dioptrias", "b. miopía de 2 dioptrias", "c. hipermetropía de 0,5 dioptrias", "d. hipermetropía de -2 dioptrias"], "correct": 0, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 8. Clave del autor del test."},
+    {"id": 9, "question": "El astigmatismo esta producido por:", "options": ["a. ser la potencia del ojo mayor que la del ojo emétrope", "b. ser la potencia del ojo menor que la del ojo emétrope", "c. falta de acomodación del ojo", "d. falta de simetría de revolución de la cornea"], "correct": 3, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 9. Clave del autor del test."},
+    {"id": 10, "question": "La presbicia esta producida por:", "options": ["a. Ser la potencia del ojo mayor que la del ojo emétrope", "b. ser la potencia del ojo menor que la del ojo emétrope", "c. falta de acomodación del ojo", "d. falta de simetría de revolución de la cornea"], "correct": 2, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 10. Clave del autor del test."},
+    {"id": 11, "question": "Se entiende por índice de refracción de un medio el cociente entre la velocidad de la luz en:", "options": ["a. el vacío y dicho medio", "b. el agua y dicho medio", "c. el aire y el agua", "d. el aire y el cuerpo humano"], "correct": 0, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 11. Clave del autor del test."},
+    {"id": 12, "question": "Los focos de un sistema óptico centrado son:", "options": ["a. puntos donde siempre se colocan los objetos", "b. puntos conjugados entre sí", "c. puntos conjugados en el infinito", "d. puntos de intersección de los planos principales con el eje óptico"], "correct": 2, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 12. Clave del autor del test."},
+    {"id": 13, "question": "Si la cornea no presenta simetría esférica se produce", "options": ["a. miopía", "b. astigmatismo", "c. hipermetropía", "d. presbicia"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 13. Clave del autor del test."},
+    {"id": 14, "question": "En la miopía el foco de sistema óptico se sitúa", "options": ["a. en la retina", "b. detrás de la retina", "c. delante de la retina", "d. en el punto remoto"], "correct": 2, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 14. Clave del autor del test."},
+    {"id": 15, "question": "La corrección de la hipermetropía se realiza con una lente", "options": ["a. convergente", "b. divergente", "c. bicóncava", "d. es incorregible"], "correct": 0, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 15. Clave del autor del test."},
+    {"id": 16, "question": "EL poder de acomodacion del ojo :", "options": ["a. es siempre constante", "b. disminuye gradualmente con la edad", "es del orden de 3 a 4 dioptrias", "depende del caracter emétrope o amétrope del ojo"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 16. Clave del autor del test."},
+    {"id": 17, "question": "El ojo tiene un poder de acomodacion debido a :", "options": ["a. un cambio en la curvatura de la cornea", "b. un cambio en la curvatura del cristalino", "c. al uso de gafas", "d. a la pupila"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 17. Clave del autor del test."},
+    {"id": 18, "question": "Se dice que un dióptrico es estigmático si:", "options": ["a. lo estudiamos bajo una aproximación paraxial", "b. produce astigmatismo", "c. a un punto objeto le corresponde un punto imagen", "d. produce convergencia"], "correct": 2, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 18. Clave del autor del test."},
+    {"id": 19, "question": "Cuando el ojo no acomoda o lo hace muy poco se habla de :", "options": ["a. presbicia", "b. ceguera", "c. miopía", "d. hipermetropía"], "correct": 0, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 19. Clave del autor del test."},
+    {"id": 20, "question": "Si la cornea no presenta simetría esférica se produce:", "options": ["a. miopía", "b. astigmatismo", "c. hipermetropía", "d. presbicia"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 20. Clave del autor del test."},
+    {"id": 21, "question": "Las aberraciones en una lente se producen porque:", "options": ["a. el índice de refracción de la lente depende de la longitud de onda de la luz que llega", "b. nos alejamos de la aproximación de haces paraxiales", "c. no se tienen porque producir", "d. a y b"], "correct": 3, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 21. Clave del autor del test."},
+    {"id": 22, "question": "Las condiciones para que se produzca una visión neta son:", "options": ["a. que el ojo sea estigmático", "b. que las imagenes se formen en la retina", "c. que el dioptrico óptico sea divergente", "d. a y b son correctas"], "correct": 3, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 22. Clave del autor del test."},
+    {"id": 23, "question": "Los focos de un sistema óptico centrado son:", "options": ["a. puntos conjugados del infinito", "b. puntos conjugados entre si", "c. puntos donde se colocan siempre los objetos", "d. puntos de intersección de los planos principales con el eje óptico"], "correct": 0, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 23. Clave del autor del test."},
+    {"id": 24, "question": "Un dióptrico con potencia negativa se llama", "options": ["a. convergente", "b. divergente", "c. estigmático", "d. astigmático"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 24. Clave del autor del test."},
+    {"id": 25, "question": "El ojo humano tiene un poder de convergencia total de :", "options": ["a. 100 dioptrias", "b. 5 dioptrias", "c. 60 dioptrias", "d. 200 dioptrias"], "correct": 2, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 25. Clave del autor del test."},
+    {"id": 26, "question": "La miopía esta producida por:", "options": ["a. ser la potencia del ojo mayor que la del ojo emétrope", "b. ser la potencia del ojo menor que la del ojo emétrope", "c. falta de acomodación del ojo", "d. falta de simetría de revolución"], "correct": 0, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 26. Clave del autor del test."},
+    {"id": 27, "question": "Se denomina lente a:", "options": ["a. toda superficie capaz de reflejar a totalidad de la energía luminosa que incide sobre ella", "b. todo medio transparente limitado por superficie esférica", "c. todo conjunto formado por dos medios transparentes de índice de refracción distinta", "d. b y c son correctas"], "correct": 2, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 27. Clave del autor del test."},
+    {"id": 28, "question": "Una ley fundamental de óptica geometria dice que :", "options": ["a. todo rayo luminoso cumple exclusicamente las leyes de la reflexion", "b. todo rayo luminoso cumple exclusivamente las leyes de la refraccion", "c. la luz es un medio homogéneo e isótopo, en ocasiones no se propaga en línea recta", "d. los rayos luminosos son reversibles"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 28. Clave del autor del test."},
+    {"id": 29, "question": "La imagen de un punto en el infinito en un sistema óptico se llama:", "options": ["a. foco objeto", "b. foco imagen", "c. centro de sistema", "d. imagen focal"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 29. Clave del autor del test."},
+    {"id": 30, "question": "En un sistema óptico la imagen producida cuando los rayos de salida son convergentes es:", "options": ["a. real", "b. paralela", "c. virtual", "d. desconcertante"], "correct": 0, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 30. Clave del autor del test."},
+    {"id": 31, "question": "La miopía es un vicio de:", "options": ["a. la refracción", "b. la propagación de la luz en el aire", "c. la propagación de la luz en el vidrio", "d. la normalidad anatómica de la retina"], "correct": 0, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 31. Clave del autor del test."},
+    {"id": 32, "question": "cuando la potencia es positiva, la lente:", "options": ["a. es divergente", "b. es convergente", "c. no es una lente si no láminas planas paralelas", "d. no es una lente si no un prisma"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 32. Clave del autor del test."},
+    {"id": 33, "question": "En los espejos cuando la distancia imagen es negativa:", "options": ["a. la imagen es real", "b. la imagen es virtual", "c. la imagen no se forma", "d. la imagen esta en el infinito"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 33. Clave del autor del test."},
+    {"id": 34, "question": "En uno de los siguientes casos la imagen se forma en la retina sin tener que recurrir el ojo a su poder de acomodacion:", "options": ["a. cuando el objeto esta a 5mm de la cornea", "b. cuando esta a 20cm", "c. cando esta a 7cm", "d. cuando esta a 3cm"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 34. Clave del autor del test."},
+    {"id": 35, "question": "¿Podría usted señalar la convergencia del dióptrico que se describe?: Índice de refracción de 1,377 y radio de 7,8mm. Sabiendo que el rayo que o atraviesa estaba viajando antes por un medio aéreo", "options": ["a. 64 dioptrías", "b. 58 dioptrías", "c. 38 dioptrías", "d. 48 dioptrías"], "correct": 3, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 35. Clave del autor del test."},
+    {"id": 36, "question": "Señala a que dióptrico nos referíamos en la pregunta anterior:", "options": ["a. de cristalino", "b. dióptrico posterior de la cornea", "c. dióptrico anterior de la cornea", "d. a ninguno de ellos"], "correct": 2, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 36. Clave del autor del test."},
+    {"id": 37, "question": "En el ojo hipermétrope, el foco del sistema óptico se encuentra:", "options": ["a. delante de la retina", "b. detrás de la retina", "c. en el plano retiniano", "d. arriba del plano retiniano"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 37. Clave del autor del test."},
+    {"id": 38, "question": "Se denomina dioptrico a :", "options": ["a. Todo medio transparente limitado por superficies esféricas", "b. Todo conjunto formado por dos medios transparentes de índice de refracción distintos, separados por una superficie", "c. a una lente", "d. a y b son correctas"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 38. Clave del autor del test."},
+    {"id": 39, "question": "La imagen que se produce en un sistema óptico cuando los rayos de salida son divergentes es una imagen:", "options": ["a. real", "b. paralela", "c. falsa", "d. virtual"], "correct": 3, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 39. Clave del autor del test."},
+    {"id": 40, "question": "En un sistema óptico, cuando la imagen es geométricamente semejante al objeto, el sistema óptico es:", "options": ["a. geometrico", "b. astigmatico", "c. inefable", "d. estigmatico"], "correct": 3, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 40. Clave del autor del test."},
+    {"id": 41, "question": "A la desviación que sufre un rayo luminoso al atravesar un medio transparente limitado por dos caras planas paralelas se denomina:", "options": ["a. desviación perpendicular del rayo", "b. desplazamiento lateral del rayo", "c. desplazamiento aparente de la imagen", "d. desviación perpendicular de la imagen"], "correct": 2, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 41. Clave del autor del test."},
+    {"id": 42, "question": "A la recta que une los centros de curvatura de una lente se denomina :", "options": ["a. distancia foco-objeto", "b. potencia", "c. eje óptico", "d. radio curvatura"], "correct": 2, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 42. Clave del autor del test."},
+    {"id": 43, "question": "¿Que ley sobre la reflexión y refracción de la luz se expresa por la ley de Snell?", "options": ["a. los rayos incidentes, reflejados y refractado , estan en el mismo plano", "b. el ángulo de incidencia y de reflexión son iguales", "c. la relación entre el seno del ángulo de incidencia y el de refracción son iguales", "d. ninguna es cierta"], "correct": 2, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 43. Clave del autor del test."},
+    {"id": 44, "question": "Aumentando progresivamente el ángulo de incidencia llega un momento en que toda la energía es refleja, no se produce la refracción. Ese ángulo se llama:", "options": ["a. ángulo incidente máximo", "b. ángulo límite", "c. ángulo paralelo", "d. ángulo de Zunta"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 44. Clave del autor del test."},
+    {"id": 45, "question": "En un prisma óptico se consideran dos ángulos fundamentales:", "options": ["a. de refringencia y de reflexión", "b. de refringencia y de desviación", "c. de incidencia y de desviación", "d. de incidencia y de reflexión"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 45. Clave del autor del test."},
+    {"id": 46, "question": "La miopía se debe fundamentalmente a:", "options": ["a. disminución en la longitud axial del ojo", "b. desproporción en al capacidad de refracción", "c. aumento de la longitud axial", "d. b y c son correctas"], "correct": 3, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 46. Clave del autor del test."},
+    {"id": 47, "question": "El camino óptico se define como:", "options": ["a. La suma de los productos de las velocidades por los índices de refracción de los distintos medios", "b. La suma de los productos de los espacios recorridos por los índices de los medios que recorre.", "c. La suma de los cocientes entre los espacios y sus velocidades en cada medio", "d. La suma de los cocientes entre los espacios y los índices de refracción respectivos"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 47. Clave del autor del test."},
+    {"id": 48, "question": "La sensación psicológica que corresponde al atributo físico de la intensidad luminosa es:", "options": ["a. brillo", "b. saturación", "c. matiz", "d. tonalidad"], "correct": 0, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 48. Clave del autor del test."},
+    {"id": 49, "question": "La cromaticidad de una muestra corresponde principalmente a :", "options": ["a. matiz", "b. brillo", "c. saturación", "d. a y c son correctas"], "correct": 3, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 49. Clave del autor del test."},
+    {"id": 50, "question": "Las monocromias se producen porque:", "options": ["a. toda la visión se hace por los bastones", "b. falta alguno de los tres pigmentos de os conos", "c. se produce un fallo en el funcionamiento de los conos", "d. a y c son correctas"], "correct": 3, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 50. Clave del autor del test."},
+    {"id": 51, "question": "En a visión escotópica:", "options": ["a. disminuye la agudeza visual", "b. los colores desaparecen", "c. a y b son correctas", "d. ninguna es correcta"], "correct": 2, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 51. Clave del autor del test."},
+    {"id": 52, "question": "Las tricromatopias se producen:", "options": ["a. por falta de funcionalidad de los conos", "b. cuando falta alguno de los tres pigmentos", "c. cuando se utiliza la mezcla de los primarios en condiciones diferentes al resto de los pigmentos", "d. por falta de funcionalidad de los bastones"], "correct": 2, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 52. Clave del autor del test."},
+    {"id": 53, "question": "En un diagrama de cromaticidad, el blanco esta en:", "options": ["a. el centro", "b. los vértices", "c. el eje de x", "d. depende de los primarios elegidos"], "correct": 0, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 53. Clave del autor del test."},
+    {"id": 54, "question": "Los responsables de la diferenciación de los colores son:", "options": ["a. bastones", "b. conos", "c. focos del sistema óptico", "d. a y b son correctas"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 54. Clave del autor del test."},
+    {"id": 55, "question": "Las dicromatropias (daltonismos) se producen:", "options": ["a. falta de funcionalidad de los conos", "b. cuando falta de los tres pigmentos de los conos", "c. cuando se utiliza la mezcla de los primarios en condiciones diferentes al resto de las personas", "d. por falta de funcionalidad de los bastones"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 55. Clave del autor del test."},
+    {"id": 56, "question": "En un diagrama de cromaticidad los colores primarios están situados en:", "options": ["a. el centro", "b. los vértices", "c. el eje", "d. depende de los primarios elegidos"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 56. Clave del autor del test."},
+    {"id": 57, "question": "Los responsables de la visión escotópica son:", "options": ["a. conos", "b. bastones", "c. músculo ciliar", "d. a y b son correctas"], "correct": 1, "explanation": "Fuente: Daypo «SharkCrew - Física Médica - Óptica y colores» (Arroyo, idu 500439; red SharkCrew, 1.º Medicina UCA 2020-21), 29-12-2020, pregunta 57. Clave del autor del test."},
+    {"id": 58, "question": "El color que percibimos:", "options": ["a) Es un atributo físico de la luz", "b) Es un atributo psicológico de la luz", "c) Se puede estudiar por las leyes de Grassman", "d) la b) y la c)"], "correct": 3, "explanation": "Fuente: Daypo «color 2.0» (pocholo, idu 500276; red SharkCrew, 1.º Medicina UCA 2020-21), 26-01-2021, pregunta 2. Clave del autor del test."},
+    {"id": 59, "question": "Si una superficie presenta una apariencia azul:", "options": ["Es porque ha absorbido todas las longitudes de onda", "Es porque ha absorbido todas las longitudes de onda excepto la más corta", "Es porque ha absorbido únicamente las longitudes de onda más cortas", "Es porque refleja las las longitudes de onda más largas"], "correct": 1, "explanation": "Fuente: Daypo «color 2.0» (pocholo, idu 500276; red SharkCrew, 1.º Medicina UCA 2020-21), 26-01-2021, pregunta 3. Clave del autor del test."},
+    {"id": 60, "question": "La luz visible abarca un rango de frecuencia que va aproximadamente, desde los 4.10^14Hz (el rojo) hasta los 7.10^14 Hz (el violeta). ¿Cuál de las siguientes afirmaciones es correcta?", "options": ["Ambas aumentan su longitud de onda en un medio con un índice de refracción mayor que el del aire", "La luz violeta tiene mayor longitud de onda", "La luz roja tiene menor longitud de onda que la violeta", "La luz violeta es la más energética del espectro visible"], "correct": 3, "explanation": "Fuente: Daypo «color 2.0» (pocholo, idu 500276; red SharkCrew, 1.º Medicina UCA 2020-21), 26-01-2021, pregunta 4. Clave del autor del test."},
+    {"id": 61, "question": "¿De qué son responsables los bastones presentes en la retina?", "options": ["Detectar los colores", "Visión nocturna", "Enfocar las imágenes", "Invertir las imágenes"], "correct": 1, "explanation": "Fuente: Daypo «color 2.0» (pocholo, idu 500276; red SharkCrew, 1.º Medicina UCA 2020-21), 26-01-2021, pregunta 5. Clave del autor del test."}
+];
+
+// --- GESTIÓN DE ESTADO ---
+let markedQuestions = new Set();
+let failedQuestions = new Set();
+
+// Función auxiliar para mezclar
+function shuffleArray(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+// Función principal para crear el quiz
+function createQuiz(questionsToLoad = quizData) {
+  const container = document.getElementById("quiz-container");
+  container.innerHTML = "";
+  
+  // Ocultar menú y mostrar botón de finalizar
+  document.getElementById("restart-menu").style.display = "none";
+  document.getElementById("finish-btn").style.display = "inline-block";
+
+  if(questionsToLoad.length === 0) {
+      container.innerHTML = "<p style='text-align:center'>No hay preguntas para mostrar en esta selección.</p>";
+      return;
+  }
+
+  questionsToLoad.forEach(item => {
+
+    const card = document.createElement("div");
+    card.className = "question-card";
+
+    // --- NUEVO: Checkbox de Marcar ---
+    const markContainer = document.createElement("div");
+    markContainer.className = "mark-container";
+    
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.id = `mark-${item.id}`;
+    // Si ya estaba marcada en la sesión global, mantener el check
+    if(markedQuestions.has(item.id)) checkbox.checked = true;
+
+    checkbox.onchange = (e) => {
+        if(e.target.checked) {
+            markedQuestions.add(item.id);
+        } else {
+            markedQuestions.delete(item.id);
+        }
+    };
+
+    const label = document.createElement("label");
+    label.htmlFor = `mark-${item.id}`;
+    label.innerText = "Marcar para revisar";
+
+    markContainer.appendChild(checkbox);
+    markContainer.appendChild(label);
+    card.appendChild(markContainer);
+    // ---------------------------------
+
+    const questionTitle = document.createElement("div");
+    questionTitle.className = "question-text";
+    questionTitle.innerHTML = `${item.id}. ${item.question}`;
+    card.appendChild(questionTitle);
+
+    const optionsGrid = document.createElement("div");
+    optionsGrid.className = "options-grid";
+
+    const feedback = document.createElement("div");
+    feedback.className = "feedback";
+
+    let options = item.options.map((o,i)=>({text:o,index:i}));
+    shuffleArray(options);
+
+    options.forEach(opt => {
+      const btn = document.createElement("button");
+      btn.className = "option-btn";
+      btn.textContent = opt.text;
+
+      btn.onclick = () => {
+        // Deshabilitar botones de esta pregunta
+        optionsGrid.querySelectorAll("button").forEach(b=>b.disabled=true);
+
+        if (opt.index === item.correct) {
+          btn.classList.add("correct");
+          feedback.classList.add("show");
+          feedback.innerHTML = `<strong>✅ Correcto</strong><br>${item.explanation}`;
+          // Si acierta, podemos quitarla de falladas si estaba antes (opcional)
+          // failedQuestions.delete(item.id); 
+        } else {
+          btn.classList.add("incorrect");
+          // --- NUEVO: Registrar fallo ---
+          failedQuestions.add(item.id);
+          // ------------------------------
+          
+          optionsGrid.querySelectorAll("button").forEach(b=>{
+            if (b.textContent === item.options[item.correct]) {
+              b.classList.add("correct");
+            }
+          });
+          feedback.classList.add("show");
+          feedback.innerHTML = `<strong>❌ Incorrecto</strong><br>${item.explanation}`;
+        }
+      };
+
+      optionsGrid.appendChild(btn);
+    });
+
+    card.appendChild(optionsGrid);
+    card.appendChild(feedback);
+    container.appendChild(card);
+  });
+}
+
+// Función para mostrar opciones al final
+function showEndOptions() {
+    document.getElementById("finish-btn").style.display = "none";
+    document.getElementById("restart-menu").style.display = "flex";
+    
+    // Scroll al final
+    document.getElementById("controls-area").scrollIntoView({behavior: "smooth"});
+    
+    // Mostrar estadísticas simples
+    document.getElementById("stats-summary").innerHTML = `
+        Preguntas marcadas: <strong>${markedQuestions.size}</strong><br>
+        Preguntas falladas en esta sesión: <strong>${failedQuestions.size}</strong>
+    `;
+}
+
+// Función para reiniciar según el modo
+function restartQuiz(mode) {
+    let subset = [];
+    
+    if (mode === 'all') {
+        subset = quizData;
+        // Opcional: ¿Resetear fallos al hacer todo de nuevo?
+        // failedQuestions.clear(); 
+        // markedQuestions.clear(); // Descomenta si quieres borrar las marcas al reiniciar todo
+    } else if (mode === 'marked') {
+        subset = quizData.filter(q => markedQuestions.has(q.id));
+    } else if (mode === 'failed') {
+        subset = quizData.filter(q => failedQuestions.has(q.id));
+    } else if (mode === 'failed_marked') {
+        subset = quizData.filter(q => failedQuestions.has(q.id) || markedQuestions.has(q.id));
+    }
+
+    // Limpiamos los fallos de la sesión anterior para empezar a contar de nuevo en la nueva ronda
+    // (Mantenemos las marcadas porque son manuales del usuario)
+    if(mode !== 'all') {
+        // Si quieres que al reintentar solo falladas, se vacíe la lista de fallos para ver si ahora acierta:
+        failedQuestions.clear(); 
+    } else {
+        failedQuestions.clear();
+        markedQuestions.clear(); // Reset completo
+    }
+
+    createQuiz(subset);
+    
+    // Scroll arriba
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// Iniciar al cargar
+createQuiz();
+</script>
+
+</body>
+</html>

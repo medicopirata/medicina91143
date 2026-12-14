@@ -69,6 +69,7 @@ def main(ruta_html, rutas):
                      "origQ": n_banco[banco], "q": p["q"], "options": p["options"],
                      "correct": p["correct"], "exp": (et + " " + exp).strip() if et else exp,
                      "n": n_banco[banco]}
+                if p.get("img"): q["img"] = p["img"]
                 nuevas.append(q)
                 siguiente += 1
     qs += nuevas
