@@ -25,16 +25,27 @@
         {
           titulo: "2º Cuatrimestre",
           asignaturas: [
-            { nombre: "Anatomía Humana II",      emoji: "🦴", archivo: "plataforma_anatomia2.html",     n: 3656 },
+            { nombre: "Anatomía Humana II",      emoji: "🦴", archivo: "plataforma_anatomia2.html",     n: 4144 },
             { nombre: "Anatomía Humana II · II", emoji: "🦴", archivo: "plataforma_anatomia2.1.html",   n: 2220 },
-            { nombre: "Bioquímica Médica",       emoji: "🧪", archivo: "plataforma_bioquimica.html",    n: 4981 },
+            { nombre: "Bioquímica Médica",       emoji: "🧪", archivo: "plataforma_bioquimica.html",    n: 4990 },
             { nombre: "Bioquímica Médica · II",  emoji: "🧪", archivo: "plataforma_bioquimica.1.html",  n: 1593 },
-            { nombre: "Fisiología Humana",       emoji: "🫀", archivo: "plataforma_fisio.html",         n: 3838 },
+            { nombre: "Fisiología Humana",       emoji: "🫀", archivo: "plataforma_fisio.html",         n: 3858 },
             { nombre: "Fisiología Humana · II",  emoji: "🫀", archivo: "plataforma_fisio.1.html",       n: 1390 },
-            { nombre: "Histología y Embriología",      emoji: "🔬", archivo: "plataforma_histoemb.html",   n: 1337 },
+            { nombre: "Histología y Embriología",      emoji: "🔬", archivo: "plataforma_histoemb.html",   n: 1478 },
             { nombre: "Histología y Embriología · II", emoji: "🔬", archivo: "plataforma_histoemb.1.html", n: 872 },
             { nombre: "Fichas para rellenar", emoji: "🖼️", archivo: "indice rellenar.html",
               nota: "21 láminas de Anatomía II y Embriología, 612 huecos" },
+          ]
+        },
+        {
+          titulo: "Preguntas de Daypo (Medicina UCA)",
+          asignaturas: [
+            { nombre: "Anatomía Humana I", emoji: "💪", archivo: "plataforma_anatomia1.html", n: 421,
+              nota: "421 · miembros superior e inferior (2021 y 2026)" },
+            { nombre: "Bioestadística", emoji: "📈", archivo: "plataforma_bioestadistica.html", n: 152,
+              nota: "152 · batería 2022" },
+            { nombre: "Comunicación Médica", emoji: "🗣️", archivo: "plataforma_comunicacion.html", n: 84,
+              nota: "84 · 2020 y examen 2022" },
           ]
         },
       ]
@@ -47,7 +58,7 @@
         {
           titulo: "1er Cuatrimestre",
           asignaturas: [
-            { nombre: "Histología Especial I", emoji: "🔬", archivo: "plataforma_histologia2.1.html", n: 9504 },
+            { nombre: "Histología Especial I", emoji: "🔬", archivo: "plataforma_histologia2.1.html", n: 9556 },
             { nombre: "Histología Esp. I · Doc Liendre", emoji: "📗", archivo: "plataforma_dlhisto1.html", n: 550,
               nota: "Preguntas de Doc Liendre (Daniel Serrano), aparte de los bancos, por temas" },
             { nombre: "Fisiología Humana I",   emoji: "🫀", archivo: "plataforma_fisio1.html",        n: 6831  },
@@ -66,11 +77,11 @@
         {
           titulo: "Anuales",
           asignaturas: [
-            { nombre: "Medicina Interna (IMI)", emoji: "🩺", archivo: "plataforma_medint.html",   n: 9363 },
+            { nombre: "Medicina Interna (IMI)", emoji: "🩺", archivo: "plataforma_medint.html",   n: 9432 },
             { nombre: "IMI · Sonidos de auscultación", emoji: "🎧", archivo: "auscultacion_imi.html",
               nota: "33 sonidos cardiacos (39 grabaciones): escúchalos y elige entre 5" },
-            { nombre: "Genética Médica",        emoji: "🧬", archivo: "plataforma_genetica.html", n: 1035  },
-            { nombre: "Historia de la Medicina", emoji: "📜", archivo: "plataforma_historia.html", n: 123 },
+            { nombre: "Genética Médica",        emoji: "🧬", archivo: "plataforma_genetica.html", n: 1274  },
+            { nombre: "Historia de la Medicina", emoji: "📜", archivo: "plataforma_historia.html", n: 834 },
             { nombre: "Fundamentos de Cirugía", emoji: "🔪", archivo: "plataforma_fcirugia.html", n: 449,
               nota: "449 de Daypo (UCA: recopilatorio 2024, 2021, examen 2022-23; 151 [IA]); el temario de clase, cuando empiece" },
           ]
@@ -78,8 +89,8 @@
         {
           titulo: "2º Cuatrimestre",
           asignaturas: [
-            { nombre: "Fisiología Humana II",   emoji: "🫁", archivo: "plataforma_fisio2.html",    n: 917  },
-            { nombre: "Histología Especial II", emoji: "🧫", archivo: "plataforma_histoesp2.html", n: 1958 },
+            { nombre: "Fisiología Humana II",   emoji: "🫁", archivo: "plataforma_fisio2.html",    n: 1102  },
+            { nombre: "Histología Especial II", emoji: "🧫", archivo: "plataforma_histoesp2.html", n: 2100 },
           ]
         },
       ]
@@ -91,18 +102,22 @@
         {
           titulo: "Para el futuro · preguntas de Daypo (Medicina UCA)",
           asignaturas: [
-            { nombre: "Infecciosas, Autoinmunes y Ap. Locomotor", emoji: "🦠", archivo: "plataforma_infecciosas.html", n: 361,
-              nota: "361 · Daypo SharkCrew 2023 (infecciosas y reumatología)" },
+            { nombre: "Infecciosas, Autoinmunes y Ap. Locomotor", emoji: "🦠", archivo: "plataforma_infecciosas.html", n: 368,
+              nota: "368 · Daypo SharkCrew 2023 y 2025 (infecciosas y reumatología)" },
             { nombre: "Medicina Física y Rehabilitación", emoji: "🦽", archivo: "plataforma_rehabilitacion.html", n: 293,
               nota: "293 · Daypo 2023 y examen de junio 2024" },
-            { nombre: "Medicina Preventiva y Salud Pública", emoji: "💉", archivo: "plataforma_preventiva.html", n: 55,
-              nota: "55 · [IA] temas 7, 10-16 (2026)" },
+            { nombre: "Medicina Preventiva y Salud Pública", emoji: "💉", archivo: "plataforma_preventiva.html", n: 260,
+              nota: "260 · exámenes 2025 y [IA] temas 7, 10-16 (2026)" },
             { nombre: "Epidemiología", emoji: "📊", archivo: "plataforma_epidemiologia.html", n: 83,
               nota: "83 · recopilatorio 24/25" },
-            { nombre: "Farmacología", emoji: "💊", archivo: "plataforma_farmacologia.html", n: 77,
-              nota: "77 · antiarrítmicos, antibióticos y más, 2025" },
-            { nombre: "Anestesia y Reanimación", emoji: "😴", archivo: "plataforma_anestesia.html", n: 160,
-              nota: "160 · recopilatorio 2024/25" },
+            { nombre: "Farmacología", emoji: "💊", archivo: "plataforma_farmacologia.html", n: 462,
+              nota: "462 · 2025 y [IA] temas 1-27 (2026)" },
+            { nombre: "Anestesia y Reanimación", emoji: "😴", archivo: "plataforma_anestesia.html", n: 285,
+              nota: "285 · recopilatorio 2024/25 y tests 2024" },
+            { nombre: "Radiología", emoji: "☢️", archivo: "plataforma_radiologia.html", n: 202,
+              nota: "202 · exámenes 2021-2025 (27 con imagen)" },
+            { nombre: "Microbiología y Parasitología", emoji: "🦠", archivo: "plataforma_microbiologia.html", n: 418,
+              nota: "418 · [IA] temas 1-27 (2026)" },
           ]
         },
       ]
@@ -114,24 +129,26 @@
         {
           titulo: "Para el futuro · preguntas de Daypo (Medicina UCA)",
           asignaturas: [
-            { nombre: "Cardiocirculatorio", emoji: "❤️", archivo: "plataforma_cardiocirc.html", n: 364,
-              nota: "364 · cardiología (con ECG e imagen) y cirugía vascular, 2024-26" },
-            { nombre: "Respiratorio", emoji: "🫁", archivo: "plataforma_respiratorio.html", n: 151,
-              nota: "151 · neumología y cirugía torácica, 2025" },
-            { nombre: "Oftalmología", emoji: "👁️", archivo: "plataforma_oftalmologia.html", n: 676,
-              nota: "676 · 175 con imagen, 2024" },
-            { nombre: "Otorrinolaringología", emoji: "👂", archivo: "plataforma_orl.html", n: 117,
-              nota: "117 · preguntas de clase y examen 2025 ([IA])" },
-            { nombre: "Dermatología", emoji: "🧴", archivo: "plataforma_dermatologia.html", n: 417,
-              nota: "417 · 277 con imagen, 2023-26" },
+            { nombre: "Cardiocirculatorio", emoji: "❤️", archivo: "plataforma_cardiocirc.html", n: 644,
+              nota: "644 · cardiología (143 con ECG o imagen) y cirugía vascular, 2024-26" },
+            { nombre: "Respiratorio", emoji: "🫁", archivo: "plataforma_respiratorio.html", n: 213,
+              nota: "213 · neumología y cirugía torácica, 2025-26" },
+            { nombre: "Oftalmología", emoji: "👁️", archivo: "plataforma_oftalmologia.html", n: 740,
+              nota: "740 · 201 con imagen, 2024-26" },
+            { nombre: "Otorrinolaringología", emoji: "👂", archivo: "plataforma_orl.html", n: 368,
+              nota: "368 · exámenes 2024-2026, clase y examen 2025 ([IA])" },
+            { nombre: "Dermatología", emoji: "🧴", archivo: "plataforma_dermatologia.html", n: 602,
+              nota: "602 · 443 con imagen, 2023-26" },
             { nombre: "Digestivo", emoji: "🫃", archivo: "plataforma_digestivo.html", n: 30,
               nota: "30 · [IA] examen UCA 2025" },
-            { nombre: "Nefrología y Urología", emoji: "🫘", archivo: "plataforma_nefrouro.html", n: 423,
-              nota: "423 · recopilatorios 2025/26" },
-            { nombre: "Traumatología", emoji: "🦴", archivo: "plataforma_trauma.html", n: 73,
-              nota: "73 · [IA] examen UCA 2024" },
-            { nombre: "Sistema Nervioso", emoji: "🧠", archivo: "plataforma_neurologia.html", n: 252,
-              nota: "252 · neurología y neurocirugía, 2025/26" },
+            { nombre: "Nefrología y Urología", emoji: "🫘", archivo: "plataforma_nefrouro.html", n: 496,
+              nota: "496 · recopilatorios 2025/26" },
+            { nombre: "Traumatología", emoji: "🦴", archivo: "plataforma_trauma.html", n: 817,
+              nota: "817 · banco 2022, Kahoots de clase 2025 y [IA] examen UCA 2024" },
+            { nombre: "Sistema Nervioso", emoji: "🧠", archivo: "plataforma_neurologia.html", n: 391,
+              nota: "391 · neurología y neurocirugía, 2025/26" },
+            { nombre: "Endocrino, Metabolismo y Nutrición", emoji: "🦋", archivo: "plataforma_endocrino.html", n: 345,
+              nota: "345 · preguntas de exámenes por temas, 2026" },
           ]
         },
       ]
@@ -143,7 +160,7 @@
         {
           titulo: "Para el futuro · preguntas de Daypo (Medicina UCA)",
           asignaturas: [
-            { nombre: "Oncología, Geriatría y Paliativos", emoji: "🧓", archivo: "plataforma_geriatria.html", n: 141,
+            { nombre: "Oncología, Geriatría y Paliativos", emoji: "🧓", archivo: "plataforma_geriatria.html", n: 140,
               nota: "141 · geriatría, paliativos y oncología, 2026" },
             { nombre: "Medicina Familiar y Urgencias", emoji: "🏥", archivo: "plataforma_mfyc.html", n: 330,
               nota: "330 · medicina de familia y AP, 2025-26" },
@@ -153,8 +170,8 @@
               nota: "50 · recopilatorio 2026" },
             { nombre: "Pediatría", emoji: "🧸", archivo: "plataforma_pediatria.html", n: 113,
               nota: "113 · Pediatría I, recopilatorio 2026" },
-            { nombre: "Farmacología Clínica", emoji: "💊", archivo: "plataforma_farmclin.html", n: 21,
-              nota: "21 · 2024-26" },
+            { nombre: "Farmacología Clínica", emoji: "💊", archivo: "plataforma_farmclin.html", n: 45,
+              nota: "45 · 2024-26" },
           ]
         },
       ]
