@@ -28,7 +28,8 @@
     // 21-12-2026 · 3660 vía óptica (Diap. O2-53): lesión 5 en el asa de Meyer = cuadrantanopsia superior homónima contralateral
     // 21-12-2026 · 97624 + 98690-98699 médula de 15 números (recopilación Anatomía II), una por número seguro
     // 21-12-2026 · 98020 intermediario de Wrisberg: se reparte en petroso mayor y cuerda del tímpano
-    "plataforma_anatomia3.html": [98020, 97624, 98690, 98691, 98692, 98693, 98694, 98695, 98696, 98697, 98698, 98699, 3660, 98021, 3439, 98266, 97878, 97972, 97512, 97513, 97514, 97515, 97516, 97517, 1332,
+    // 21-12-2026 · 98026 ganglio pterigopalatino (n.º 4 del esquema del facial): petroso mayor → lagrimal y nasales
+    "plataforma_anatomia3.html": [98026, 98020, 97624, 98690, 98691, 98692, 98693, 98694, 98695, 98696, 98697, 98698, 98699, 3660, 98021, 3439, 98266, 97878, 97972, 97512, 97513, 97514, 97515, 97516, 97517, 1332,
       98672, 98673, 98674, 98675, 98676, 98677, 98678, 98679, 98680, 98681, 98682, 98683, 98684, 98685, 98686, 98687, 98688, 98689]
   };
 
