@@ -25,7 +25,8 @@
     // 21-12-2026 · 1332 núcleos de los hemisferios: el caudado es neoestriado (Junio 2018, Trujillo)
     // 21-12-2026 · 98672-98689 núcleos del tronco (D6 del VII) con los 18 rótulos tapados, una por número
     // 21-12-2026 · 98021 agujero estilomastoideo: por él solo salen las fibras motoras del facial
-    "plataforma_anatomia3.html": [98021, 3439, 98266, 97878, 97972, 97512, 97513, 97514, 97515, 97516, 97517, 1332,
+    // 21-12-2026 · 3660 vía óptica (Diap. O2-53): lesión 5 en el asa de Meyer = cuadrantanopsia superior homónima contralateral
+    "plataforma_anatomia3.html": [3660, 98021, 3439, 98266, 97878, 97972, 97512, 97513, 97514, 97515, 97516, 97517, 1332,
       98672, 98673, 98674, 98675, 98676, 98677, 98678, 98679, 98680, 98681, 98682, 98683, 98684, 98685, 98686, 98687, 98688, 98689]
   };
 
