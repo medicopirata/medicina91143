@@ -18,7 +18,9 @@
   var FIJAS = {
     // 21-12-2026 · 3439 corte de médula con los tractos descendentes (Diap. P-23), n.º 1 = rafeespinal
     // 21-12-2026 · 98266 Geribaldi, «lo más importante de todo»: anastomosis oftálmica-facial (angular) en el canto interno
-    "plataforma_anatomia3.html": [3439, 98266]
+    // 21-12-2026 · 97878 el trigémino NO recoge el 1/3 posterior de la lengua (es del IX)
+    // 21-12-2026 · 97972 espasmo hemifacial (D3): acúfenos porque la arteria irrita también la parte acústica del VIII
+    "plataforma_anatomia3.html": [3439, 98266, 97878, 97972]
   };
 
   if (typeof App === "undefined" || typeof ALL_QUESTIONS === "undefined" || typeof State === "undefined") return;
