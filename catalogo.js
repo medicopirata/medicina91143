@@ -58,7 +58,7 @@
         {
           titulo: "1er Cuatrimestre",
           asignaturas: [
-            { nombre: "Histología Especial I", emoji: "🔬", archivo: "plataforma_histologia2.1.html", n: 9556 },
+            { nombre: "Histología Especial I", emoji: "🔬", archivo: "plataforma_histologia2.1.html", n: 9571 },
             { nombre: "Histología Esp. I · Doc Liendre", emoji: "📗", archivo: "plataforma_dlhisto1.html", n: 550,
               nota: "Preguntas de Doc Liendre (Daniel Serrano), aparte de los bancos, por temas" },
             { nombre: "Fisiología Humana I",   emoji: "🫀", archivo: "plataforma_fisio1.html",        n: 6831  },
@@ -77,7 +77,7 @@
         {
           titulo: "Anuales",
           asignaturas: [
-            { nombre: "Medicina Interna (IMI)", emoji: "🩺", archivo: "plataforma_medint.html",   n: 9479 },
+            { nombre: "Medicina Interna (IMI)", emoji: "🩺", archivo: "plataforma_medint.html",   n: 9500 },
             { nombre: "IMI · Sonidos de auscultación", emoji: "🎧", archivo: "auscultacion_imi.html",
               nota: "33 sonidos cardiacos (39 grabaciones): escúchalos y elige entre 5" },
             { nombre: "Genética Médica",        emoji: "🧬", archivo: "plataforma_genetica.html", n: 1274  },

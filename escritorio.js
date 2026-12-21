@@ -14,9 +14,9 @@
 
   var ASIGNATURAS = [
     { clave: "fisio1_study_v1",    nombre: "Fisiología I",       archivo: "plataforma_fisio1.html",        emoji: "🫀", total: 6831  },
-    { clave: "histo21_study_v1",   nombre: "Histología Esp. I",  archivo: "plataforma_histologia2.1.html", emoji: "🔬", total: 9556 },
+    { clave: "histo21_study_v1",   nombre: "Histología Esp. I",  archivo: "plataforma_histologia2.1.html", emoji: "🔬", total: 9571 },
     { clave: "anat3_study_v1",     nombre: "Anatomía 3",         archivo: "plataforma_anatomia3.html",     emoji: "🧠", total: 5664 },
-    { clave: "medint_study_v1",    nombre: "Medicina Interna",   archivo: "plataforma_medint.html",        emoji: "🩺", total: 9479 },
+    { clave: "medint_study_v1",    nombre: "Medicina Interna",   archivo: "plataforma_medint.html",        emoji: "🩺", total: 9500 },
     { clave: "tecdiag_study_v1",   nombre: "Técnicas Diagnósticas", archivo: "plataforma_tecdiag.html",    emoji: "🩻", total: 282    },
     { clave: "genetica_study_v1",  nombre: "Genética",           archivo: "plataforma_genetica.html",      emoji: "🧬", total: 1274  },
     { clave: "historia_study_v1",  nombre: "Historia de la Med.", archivo: "plataforma_historia.html",      emoji: "📜", total: 834   },

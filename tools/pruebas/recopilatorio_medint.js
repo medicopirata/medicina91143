@@ -34,8 +34,8 @@ function ok(c, m) { if (!c) { console.error("✗ " + m); process.exitCode = 1; }
 const espera = (ms) => new Promise((r) => setTimeout(r, ms));
 (async () => {
   await espera(900);
-  ok(prog.examenes.length === 10 && prog.examenes.every((e, i) => e.length >= 195 && e.length <= 225 || (i === 9 && e.length === 265)), "10 exámenes de ~200 (el 10 con las 47 de las lecciones del campus, 16-12): " + prog.examenes.map((e) => e.length).join(","));
-  ok(new Set(todas).size === todas.length && todas.length === 2088, "las mismas " + todas.length + " preguntas, sin repetidas");
+  ok(prog.examenes.length === 10 && prog.examenes.every((e, i) => e.length >= 195 && e.length <= 225 || (i === 9 && e.length === 286)), "10 exámenes de ~200 (el 10 con las 47 de las lecciones del campus, 16-12, y las 21 de la 23B y la L6, 21-12): " + prog.examenes.map((e) => e.length).join(","));
+  ok(new Set(todas).size === todas.length && todas.length === 2109, "las mismas " + todas.length + " preguntas, sin repetidas");
   ok(prog.tam === 200 && prog.avance && prog.unidos && prog.unidos.por === 2, "tam 200, avance y unidos de dos en dos");
   const ind = w.Estudio.indice();
   ok(ind.avance === ARCH && ind.programas[0].archivo === ARCH, "el índice mide el avance con el repaso del 1.er parcial");
@@ -43,9 +43,9 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   const r = w.Estudio.resumen();
   ok(r && r.avance && r.avance.resp === 700, "avance = lo hecho desde el primer examen: " + (r && r.avance ? r.avance.resp + "/" + r.avance.n : "—"));
   const sum = d.querySelector("#estudio-home summary");
-  ok(sum && /34% del recopilatorio hecho \(700\/2088\)/.test(sum.textContent), "cabecera: " + (sum ? sum.textContent.slice(0, 170) : "—"));
+  ok(sum && /33% del recopilatorio hecho \(700\/2109\)/.test(sum.textContent), "cabecera: " + (sum ? sum.textContent.slice(0, 170) : "—"));
   const fila = d.querySelector(`#estudio-home [data-est="prog"][data-a="${ARCH}"]`);
-  ok(fila && /700\/2088 hechas/.test(fila.textContent) && /4\/10 exámenes/.test(fila.textContent), "fila: " + (fila ? fila.textContent.trim().slice(0, 220) : "—"));
+  ok(fila && /700\/2109 hechas/.test(fila.textContent) && /4\/10 exámenes/.test(fila.textContent), "fila: " + (fila ? fila.textContent.trim().slice(0, 220) : "—"));
   fila.click(); await espera(400);
   const pan = d.getElementById("estudio-screen");
   const ex = [...pan.querySelectorAll(".est-pex")].map((e) => e.textContent);
