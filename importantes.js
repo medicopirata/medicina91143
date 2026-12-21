@@ -20,7 +20,8 @@
     // 21-12-2026 · 98266 Geribaldi, «lo más importante de todo»: anastomosis oftálmica-facial (angular) en el canto interno
     // 21-12-2026 · 97878 el trigémino NO recoge el 1/3 posterior de la lengua (es del IX)
     // 21-12-2026 · 97972 espasmo hemifacial (D3): acúfenos porque la arteria irrita también la parte acústica del VIII
-    "plataforma_anatomia3.html": [3439, 98266, 97878, 97972]
+    // 21-12-2026 · 97512 órbita en visión superior (D1 de clase): el 1 es el elevador del párpado superior
+    "plataforma_anatomia3.html": [3439, 98266, 97878, 97972, 97512]
   };
 
   if (typeof App === "undefined" || typeof ALL_QUESTIONS === "undefined" || typeof State === "undefined") return;
