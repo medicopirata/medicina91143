@@ -21,7 +21,7 @@
     { clave: "genetica_study_v1",  nombre: "Genética",           archivo: "plataforma_genetica.html",      emoji: "🧬", total: 1274  },
     { clave: "historia_study_v1",  nombre: "Historia de la Med.", archivo: "plataforma_historia.html",      emoji: "📜", total: 834   },
     { clave: "fisio2_study_v1",    nombre: "Fisiología II",      archivo: "plataforma_fisio2.html",        emoji: "🫁", total: 1102  },
-    { clave: "histoesp2_study_v1", nombre: "Histología Esp. II", archivo: "plataforma_histoesp2.html",     emoji: "🧫", total: 2100 },
+    { clave: "histoesp2_study_v1", nombre: "Histología Esp. II", archivo: "plataforma_histoesp2.html",     emoji: "🧫", total: 2120 },
     { clave: "mir_study_v1",       nombre: "MIR",                archivo: "plataforma_mir.html",           emoji: "🩺", total: 2202 },
   ];
 
