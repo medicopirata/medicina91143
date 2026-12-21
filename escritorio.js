@@ -33,13 +33,12 @@
     return new Date(d).toISOString().slice(0, 10);
   }
 
-  /* Repasos que ya han vencido: el campo du es el día (desde 1970) en que
-     toca volver a ver la pregunta. */
-  function vencidas(estado){
-    var qs = (estado && estado.qs) || {}, hoy = hoyEnDias(), n = 0;
+  /* Falladas en la última respuesta (nada vuelve ya por fecha). */
+  function falladas(estado){
+    var qs = (estado && estado.qs) || {}, n = 0;
     for (var k in qs) {
       var q = qs[k];
-      if (q && typeof q.du === "number" && q.du <= hoy) n++;
+      if (q && q.a && (q.l === undefined ? q.c < q.a : q.l === 0)) n++;
     }
     return n;
   }
@@ -122,7 +121,7 @@
       var e = progreso[a.clave] || {};
       return {
         def: a,
-        vence: vencidas(e),
+        vence: falladas(e),
         vistas: vistas(e),
         acierto: acierto(e),
         ex: examenes[a.clave] || null,
@@ -152,8 +151,8 @@
     html += '<div class="esc-hoy">'
       + '<div class="esc-hoy-num">' + totalVence + '</div>'
       + '<div class="esc-hoy-txt">' + (totalVence
-          ? 'preguntas te tocan hoy'
-          : 'nada vencido: vas al día') + '</div>'
+          ? 'falladas por arreglar'
+          : 'ninguna fallada pendiente') + '</div>'
       + (pendientes.length
           ? '<a class="esc-btn" href="' + esc(pendientes[0].def.archivo) + '">Empezar por '
             + esc(pendientes[0].def.nombre) + ' →</a>'

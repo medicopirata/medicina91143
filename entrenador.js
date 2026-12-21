@@ -12,8 +12,8 @@
  *   · El estado de cada tema: sabido, en marcha, flojo o sin empezar.
  *   · La siguiente pregunta, después de cada respuesta: si fallas, otra de la
  *     misma idea al momento; si llevas varias seguras de un tema, lo deja por
- *     hoy; entre medias, los repasos que vencen y lo nuevo de los temas flojos.
- *   · Cuándo vuelve cada pregunta: corrige el calendario de repasos con la
+ *     hoy; entre medias, lo fallado y lo nuevo de los temas flojos.
+ *   · Cuánto se da por sabida cada pregunta: corrige el calendario del motor con la
  *     seguridad que declaraste.
  *
  * Se carga después del motor:  <script src="entrenador.js"></script>
@@ -139,19 +139,18 @@
     var k = conf === 1 ? 1 : conf === 2 ? 0.6 : conf === 3 ? 0.3 : 0.8;
     if (secs > lento()) k -= 0.1;
     if (s.a >= 2 && s.c / s.a < 0.5) k -= 0.15;   // la has fallado más veces de las que la has acertado
-    if (isDue(s)) k *= 0.75;                      // ya le tocaba repaso: algo se habrá ido
+    if (typeof s.du === "number" && s.du <= today()) k *= 0.75;   // hace tiempo que no la ve: algo se habrá ido (solo para estimar; no la hace volver)
     return Math.max(0.05, Math.min(1, k));
   }
 
   function estadoTema(tema) {
     var lista = BY_TOPIC.get(tema) || [], qs = State.data.qs || {};
-    var vistas = 0, suma = 0, fallos = 0, vencidas = 0, reciente = 0;
+    var vistas = 0, suma = 0, fallos = 0, reciente = 0;
     for (var i = 0; i < lista.length; i++) {
       var s = qs[lista[i].id], k = saber(s);
       if (k == null) continue;
       vistas++; suma += k;
       if (k === 0) fallos++;
-      if (isDue(s)) vencidas++;
       var h = ultimo(s);
       if (h && h[0] > reciente) reciente = h[0];
     }
@@ -163,7 +162,7 @@
       else if (vistas >= 4 && dominio < 0.55) estado = "flojo";
       else estado = "marcha";
     }
-    return { tema: tema, n: n, vistas: vistas, dominio: dominio, fallos: fallos, vencidas: vencidas, estado: estado, reciente: reciente };
+    return { tema: tema, n: n, vistas: vistas, dominio: dominio, fallos: fallos, estado: estado, reciente: reciente };
   }
 
   function todosLosTemas() {
@@ -468,11 +467,11 @@
   }
 
   // Reparto de una sesión: que se avance aunque haya fallos
-  var CUOTA = { nuevo: 0.42, repaso: 0.36, fallo: 0.22 };
+  var CUOTA = { nuevo: 0.65, repaso: 0.08, fallo: 0.27 };
   var BLOQUE = 3;   // preguntas de la batería que se dedican a un tema que no controlas, y se acabó por hoy
 
   // Sesión completa de hoy («🏁» en el plan de examen): no tiene largo fijo. Sigue mientras
-  // queden las nuevas que pide el plan para hoy, los repasos vencidos de lo que se prepara o
+  // queden las nuevas que pide el plan para hoy, las falladas por arreglar de lo que se prepara o
   // algo por consolidar: tras un fallo, otra de la misma idea hasta acertarla sin adivinar, y
   // en un tema que no se controla, de su batería hasta acertar dos seguidas (como mucho
   // BLOQUE_MAX). Al acabar, rondas con las falladas de la sesión hasta acertarlas todas.
@@ -499,22 +498,13 @@
     if (f == null) { var c = effCorrectOrig(q); f = norma(q.q) + "|" + norma(c == null ? "" : q.options[c]); _firma.set(q.id, f); }
     return f;
   }
-  // Repasos (vencidos o fallos) que caben en un día de sesión completa; lo demás, en «⏪ Hoy + lo atrasado».
+  // Falladas que caben en un día de sesión completa; las demás, otro día.
   // Se calcula con las nuevas que pide el plan hoy (no con las que quedan: si no, el tope bajaría al avanzar)
-  function topeVenc(nuevas, modo) { return modo === "atrasado" ? Infinity : modo === "extra" ? 0 : Math.max(60, 2 * (nuevas || 0)); }
+  function topeFall(nuevas, modo) { return modo === "extra" ? 0 : Math.max(60, 2 * (nuevas || 0)); }
   // Tope que queda para esta sesión: el del día menos los repasos ya hechos hoy antes de empezarla
-  function topeSesion(c) { return Math.max(0, topeVenc(c.obj != null ? c.obj : c.nuevas, c.modo) - (c.repHechos || 0)); }
+  function topeSesion(c) { return Math.max(0, topeFall(c.obj != null ? c.obj : c.nuevas, c.modo) - (c.repHechos || 0)); }
   // Repasos (no nuevas) respondidos hoy
   function repasosHoy() { var hoy = (State.data.daily || {})[claveHoy()] || { n: 0 }; return Math.max(0, hoy.n - nuevasPendientesHoy().hechas); }
-  // Una vencida de poco peso que lleva más de una semana vencida se aparca hasta después del examen:
-  // lo que puntúa va antes y así el montón de vencidas no crece sin parar (las falladas no se aparcan)
-  var APARCAR_DIAS = 7;
-  function aparcada(q, s) {
-    if (!isDue(s) || isFailed(s)) return false;
-    var plan = window.PlanExamen;
-    return !!(plan && plan.peso(q) < 1.5 && today() - s.du > APARCAR_DIAS);
-  }
-
   function avanzar(ctx, q, ans, pos, cat) {
     var t = temaReal(q);
     ctx.usadas.add(q.id);
@@ -574,35 +564,35 @@
   function ambitoCtx(ctx) {
     return ctx.ambito || (ctx.ambito = (function () { var a = leerAmbito(); a.conParciales = hayParciales(); if (!temasDados().size) a.alcance = "todo"; a.libre = a.alcance === "todo" && !(a.conParciales && a.parciales.length === 1); return a; })());
   }
-  // Lo que falta de la sesión completa: nuevas del plan, repasos vencidos y cosas por consolidar
+  // Lo que falta de la sesión completa: nuevas del plan, falladas por arreglar y cosas por consolidar
   function pendientesHoy(ctx) {
     var c = ctx.completa;
     if (!c) return null;
-    var amb = ambitoCtx(ctx), plan = window.PlanExamen || null, qs = State.data.qs || {}, venc = 0, quedan = new Set();
+    var amb = ambitoCtx(ctx), plan = window.PlanExamen || null, qs = State.data.qs || {}, fall = 0, quedan = new Set();
     for (var i = 0; i < ALL_QUESTIONS.length; i++) {
       var q = ALL_QUESTIONS[i];
-      if (ctx.usadas.has(q.id) || effCorrectOrig(q) == null) continue;
+      if (ctx.usadas.has(q.id) || effCorrectOrig(q) == null || ctx.firmas.has(firma(q))) continue;   // la copia de otro banco no se espera: elegir() tampoco la saca
       if (!amb.libre && !enAmbito(q, amb)) continue;
       if (plan && plan.factor(q) <= 0) continue;
       quedan.add(temaReal(q));
       var bq = ctx.bloque.get(temaReal(q));
-      if (isDue(qs[q.id]) && !aparcada(q, qs[q.id]) && !(bq && bq.hecho && (bq.seguidas || 0) < 2)) venc++;
+      if (isFailed(qs[q.id]) && !(bq && bq.hecho && (bq.seguidas || 0) < 2)) fall++;
     }
     var tope = topeSesion(c), hechos = ctx.cat.repaso + ctx.cat.fallo;
-    c.vencFuera = Math.max(0, venc - Math.max(0, tope - hechos));
-    venc = Math.min(venc, Math.max(0, tope - hechos));
+    c.fallFuera = Math.max(0, fall - Math.max(0, tope - hechos));
+    fall = Math.min(fall, Math.max(0, tope - hechos));
     // Solo se consolida lo que aún tiene preguntas sin usar en la sesión (si no, no acabaría nunca)
     var hay = function (t) { return familia(t).some(function (u) { return quedan.has(u); }); };
     var cons = new Set();
     ctx.deuda.forEach(function (d, t) { if (hay(t)) cons.add(t); });
     ctx.bloque.forEach(function (b) { if (!b.hecho && (b.n > 0 || (b.usadas || 0) < BLOQUE_MAX) && hay(b.tema)) cons.add(b.tema); });
-    var r = { nuevas: Math.max(0, c.nuevas - ctx.cat.nuevo), venc: venc, cons: cons.size };
-    r.fin = !r.nuevas && !r.venc && !r.cons;
+    var r = { nuevas: Math.max(0, c.nuevas - ctx.cat.nuevo), fall: fall, cons: cons.size };
+    r.fin = !r.nuevas && !r.fall && !r.cons;
     return r;
   }
 
   function elegir(ctx, temas, pos, largo) {
-    var qs = State.data.qs || {}, hoy = today(), mejor = null, mejorP = -1;
+    var qs = State.data.qs || {}, mejor = null, mejorP = -1;
     var ult = ctx.ult, n = ult.length;
     var repetido = n >= 2 && ult[n - 1] === ult[n - 2] ? ult[n - 1] : null;
     var haceSemana = Date.now() / 1000 - 7 * 86400;
@@ -639,13 +629,6 @@
         cat = "fallo";
         if (isSureFail(s)) { p = 3.6; por = "La fallaste yendo seguro: es un error de concepto"; }
         else { p = 3; por = "La fallaste la última vez"; }
-      } else if (isDue(s)) {
-        cat = "repaso";
-        var atraso = hoy - s.du;
-        p = 3 + Math.min(1.5, atraso * 0.2) + (1 - k);
-        por = atraso > 0 ? "Repaso programado: vencía hace " + dias(atraso) : "Repaso programado para hoy";
-        if (k <= 0.3) por = "La acertaste adivinando: toca comprobarla";
-        if (aparcada(q, s)) { p = 0.4; por = "Repaso atrasado de poco peso: aparcado hasta después del examen, sale si no hay otra cosa"; }
       } else if (k <= 0.3) {
         cat = "repaso"; p = 1.2; por = "La acertaste adivinando";
       } else {
@@ -656,8 +639,8 @@
       // Sesión completa: cumplidas las nuevas de hoy, ni más nuevas ni mantenimiento (salvo que no quede otra cosa)
       if (ctx.completa) {
         if (cat === "nuevo" && cumplidas) p *= 0.02;
-        else if (cat === "repaso" && !isDue(s) && k > 0.3) p *= 0.02;
-        else if (cat !== "nuevo" && sinRepasos) p *= 0.02;           // cubierto el tope de repasos de hoy
+        else if (cat === "repaso" && k > 0.3) p *= 0.02;
+        else if (cat !== "nuevo" && sinRepasos) p *= 0.02;           // cubierto el tope de falladas de hoy
       }
 
       // Lo que ya cayó en un examen o puso el profesor va antes que el resto, a igualdad de lo demás.
@@ -678,8 +661,8 @@
           p += 5 + 4 * parecido(q, b.ref) + (q.ia ? 3 : 0) + (og === "examen" || og === "profesor" ? 1 : 0);
           por = q.ia ? "Para aclarar el tema que se te resiste: una escrita por la IA" : "Para aclarar el tema que se te resiste: una de la batería";
           dirigido = true;
-        } else if (!(ctx.completa && cat !== "nuevo" && isDue(s))) {
-          p *= 0.08;                                            // (en la completa, sus repasos vencidos siguen entrando)
+        } else if (!(ctx.completa && cat === "fallo")) {
+          p *= 0.08;                                            // (en la completa, sus falladas siguen entrando)
         }
       } else if (d && d.ref.id !== q.id) {
         // Tras un fallo, una sola de la batería sobre la misma idea, dejando una por medio
@@ -741,9 +724,9 @@
     if (comp) {
       // Siempre unas cuantas por delante hasta que no quede nada de lo de hoy
       comp.pend = pendientesHoy(ctx);
-      // El total del día que se enseña: lo ya visto + lo que falta (nuevas, repasos y consolidar)
-      var falta = comp.pend.nuevas + comp.pend.venc + comp.pend.cons;
-      // (no baja nunca: si al consolidar un fallo cae también una vencida, el total se queda; bajar y subir despista)
+      // El total del día que se enseña: lo ya visto + lo que falta (nuevas, falladas y consolidar)
+      var falta = comp.pend.nuevas + comp.pend.fall + comp.pend.cons;
+      // (no baja nunca: si al consolidar un fallo cae también otra fallada, el total se queda; bajar y subir despista)
       comp.total = Math.max(comp.total || 0, fijo.length + falta);
       if (comp.total0 == null) comp.total0 = comp.total;
       total = comp.pend.fin ? fijo.length : fijo.length + Math.min(COLA, Math.max(1, falta));
@@ -770,18 +753,18 @@
     var conf = ans.conf || 0, secs = h[4] || 0, msg = "";
     if (ans.wasCorrect && conf === 3) {
       s.iv = 1; s.du = today() + 1;
-      msg = "Acierto adivinando: no la doy por sabida y vuelve mañana.";
+      msg = "Acierto adivinando: no la doy por sabida.";
     } else if (ans.wasCorrect && conf === 2) {
       // Con dudas: ni mañana (se acumulan) ni muy lejos: 2 → 3 → 5 días como mucho
       s.iv = Math.max(2, Math.min(5, s.iv || 0)); s.du = today() + s.iv;
-      msg = "Acierto con dudas: la repaso en " + dias(s.iv) + ".";
+      msg = "Acierto con dudas: queda anotada como dudosa.";
     } else if (ans.wasCorrect && conf === 1 && s.a === 1 && secs <= lento() / 2) {
       s.iv = 4; s.du = today() + 4;
-      msg = "Segura y rápida a la primera: no la verás hasta dentro de 4 días.";
+      msg = "Segura y rápida a la primera: sabida.";
     } else if (ans.wasCorrect && conf === 1 && s.a === 1) {
       // Segura a la primera (aunque despacio): a 3 días, no mañana; si no, cada nueva de hoy vuelve mañana y el montón de repasos no para de crecer
       s.iv = 3; s.du = today() + 3;
-      msg = "Segura a la primera: la repaso en 3 días.";
+      msg = "Segura a la primera: sabida.";
     } else if (!ans.wasCorrect && conf === 1) {
       s.ef = Math.max(1.3, (typeof s.ef === "number" ? s.ef : 2.5) - 0.15);
       msg = "Ibas seguro y era otra: error de concepto. Una más de la batería sobre esta idea y seguimos avanzando; esta vuelve en el próximo repaso.";
@@ -905,16 +888,16 @@
       btn.onclick = abrirAmbito;
       rejilla.insertBefore(btn, hoyBtn);
     }
-    var temas = todosLosTemas(), c = { flojo: [], marcha: [], sabido: [], nuevo: [] }, vencidas = 0;
+    var temas = todosLosTemas(), c = { flojo: [], marcha: [], sabido: [], nuevo: [] }, falladas = 0;
     temas.forEach(function (t) { c[t.estado].push(t); });
-    // Repasos pendientes de lo que se prepara (lo que el plan pesa > 0), sin los aparcados: la misma cifra que el plan
+    // Falladas por arreglar de lo que se prepara (lo que el plan pesa > 0): la misma cifra que el plan
     var plan = window.PlanExamen, amb = ambitoCtx(nuevoCtx()), qsv = State.data.qs || {};
     for (var i = 0; i < ALL_QUESTIONS.length; i++) {
       var qv = ALL_QUESTIONS[i], sv = qsv[qv.id];
-      if (isDue(sv) && !aparcada(qv, sv) && (plan ? plan.factor(qv) > 0 : amb.libre || enAmbito(qv, amb))) vencidas++;
+      if (isFailed(sv) && (plan ? plan.factor(qv) > 0 : amb.libre || enAmbito(qv, amb))) falladas++;
     }
     document.getElementById("coach-desc").textContent =
-      "Decide cada pregunta según cómo respondes · " + TOPIC_NAMES.filter(function (t) { return t.indexOf("Apuntes:") === 0; }).length + " temas dados · " + vencidas + " repasos pendientes · " +
+      "Decide cada pregunta según cómo respondes · " + TOPIC_NAMES.filter(function (t) { return t.indexOf("Apuntes:") === 0; }).length + " temas dados · " + falladas + " falladas por arreglar · " +
       c.flojo.length + " temas flojos · " + c.sabido.length + " sabidos de " + temas.size;
 
     var panel = document.getElementById("coach-panel");
@@ -998,8 +981,7 @@
     return { obj: obj, hechas: hechas, quedan: Math.max(0, obj - hechas) };
   }
   // Lo atrasado: las nuevas que pedía el plan en los últimos días y no se hicieron (con lo que
-  // pide hoy como referencia, como mucho tres días de cuota). Los repasos atrasados ya entran
-  // siempre: un repaso vencido hace días sigue vencido.
+  // pide hoy como referencia, como mucho tres días de cuota).
   var DIAS_ATRASO = 7;
   function atrasoNuevas() {
     var p = window.PlanExamen && window.PlanExamen.plan ? window.PlanExamen.plan() : null, obj = p && p.objNuevas || 0;
@@ -1054,11 +1036,11 @@
     if (p.fin) return '<div class="plan-brief">🏁 <b>Sesión completa de hoy</b>: ya está todo lo que pedía el plan. Esta es la última' + (sess.questions.some(function (q) { var a = sess.answers[q.id]; return a && !a.wasCorrect; }) ? "; después, la ronda final con lo que has fallado." : ".") + "</div>";
     var f = [];
     if (p.nuevas) f.push(p.nuevas + " nuevas");
-    if (p.venc) f.push(p.venc + " repasos vencidos");
+    if (p.fall) f.push(p.fall + (p.fall === 1 ? " fallada" : " falladas"));
     if (p.cons) f.push(p.cons + (p.cons === 1 ? " idea por consolidar" : " ideas por consolidar"));
     return '<div class="plan-brief">' + (c.modo === "extra" ? "➕ <b>Un poco más: " : c.modo === "atrasado" ? "⏪ <b>Hoy + lo atrasado: " : "🏁 <b>Sesión completa de hoy: ") + c.total + " preguntas</b>" + (c.total > c.total0 ? " (empezó en " + c.total0 + "; el resto es para consolidar lo que has fallado)" : "") +
       " · vas por la " + (sess.currentIdx + 1) + " y te faltan " + f.join(", ") + ". No acaba hasta terminarlo y aclarar lo que falles." +
-      (c.vencFuera ? " Otros " + c.vencFuera + " repasos vencidos no caben hoy: van primero mañana (o en «⏪ Hoy + lo atrasado»)." : "") + "</div>";
+      (c.fallFuera ? " Otras " + c.fallFuera + " falladas quedan para otro día." : "") + "</div>";
   }
   // El contador de arriba (n / total) cuenta el total del día, no las que hay preparadas por delante
   function contadorCompleta(sess, c) {
@@ -1144,7 +1126,7 @@
     if (!acabada) {
       var p = comp.pend || {}, f = [];
       if (p.nuevas) f.push(p.nuevas + " nuevas");
-      if (p.venc) f.push(p.venc + " repasos vencidos");
+      if (p.fall) f.push(p.fall + (p.fall === 1 ? " fallada" : " falladas"));
       if (p.cons) f.push(p.cons + (p.cons === 1 ? " idea por consolidar" : " ideas por consolidar"));
       return h + "🏁 <b>Has parado la sesión completa antes de acabar</b>" + (f.length ? ": te faltan " + f.join(", ") : "") + '.<br><button data-seguir="1">▶️ Seguir con la sesión completa</button>' +
         (falladas.length ? ' <button data-ronda="1">🔁 Ronda con las ' + falladas.length + " que has fallado</button>" : "") + "</div>";
@@ -1182,14 +1164,14 @@
       .sort(function (a, b) { return b[1].mal - a[1].mal; }).slice(0, 3);
     if (peores.length) li.push("Donde más has fallado: " + peores.map(function (e) { return esc(e[0]) + " (" + e[1].mal + ")"; }).join("; ") + ".");
     if (seguroMal) li.push(seguroMal + " fallo" + (seguroMal > 1 ? "s" : "") + " yendo seguro: son errores de concepto, relee ese punto en los apuntes antes de la próxima sesión.");
-    if (adivina) li.push(adivina + " acierto" + (adivina > 1 ? "s" : "") + " adivinando: no cuentan como sabidas y vuelven mañana.");
+    if (adivina) li.push(adivina + " acierto" + (adivina > 1 ? "s" : "") + " adivinando: no cuentan como sabidas.");
     var top = 0;
     for (var k = 1; k <= 5; k++) if (motivos[k] > motivos[top]) top = k;
     if (top && motivos[top] >= 2) li.push("El motivo que más se repite: " + MOTIVOS[top] + " (" + motivos[top] + ")." +
       (top === 3 ? " Lee el enunciado entero antes de mirar las opciones." : top === 2 ? " Compara los dos conceptos que mezclas en una nota de la pregunta." : ""));
-    var man = today() + 1, toca = 0, qs = State.data.qs || {};
-    for (var id in qs) if (qs[id] && qs[id].a > 0 && typeof qs[id].du === "number" && qs[id].du <= man) toca++;
-    li.push("Para mañana hay " + toca + " repasos programados.");
+    var porArreglar = 0, qs = State.data.qs || {};
+    ALL_QUESTIONS.forEach(function (q) { if (isFailed(qs[q.id])) porArreglar++; });
+    li.push(porArreglar ? "Falladas por arreglar en la asignatura: " + porArreglar + "." : "No te queda ninguna fallada por arreglar.");
     var temas = todosLosTemas(), c = { flojo: 0, marcha: 0, sabido: 0, nuevo: 0 };
     temas.forEach(function (t) { c[t.estado]++; });
     li.push("Temas: " + c.sabido + " sabidos, " + c.marcha + " en marcha, " + c.flojo + " flojos y " + c.nuevo + " sin empezar.");
@@ -1228,5 +1210,5 @@
     a.parciales = n === 1 || n === 2 ? [n] : [1, 2];
     guardarAmbito(a);
   }
-  window.Entrenador = { fuentesHTML: fuentesHTML, fuentes: function () { return FUENTES.map(function (f) { return { k: f.k, nom: f.nom, n: f.n, activa: fuenteActiva(f.k) }; }); }, ambito: leerAmbito, enAmbito: enAmbito, parcialDe: parcialDe, hayParciales: hayParciales, fijarParcial: fijarParcial, empezarPlan: empezarPlan, empezarCompleta: empezarCompleta, nuevasHoy: nuevasPendientesHoy, atraso: atrasoNuevas, topeVenc: topeVenc, repasosHoy: repasosHoy, aparcada: aparcada, temaDe: temaDe, temasDados: temasDados, abrir: abrirAmbito, origen: origen, familia: familia, especifico: especifico, estadoTema: estadoTema, temas: todosLosTemas, saber: saber, empezar: empezar };
+  window.Entrenador = { fuentesHTML: fuentesHTML, fuentes: function () { return FUENTES.map(function (f) { return { k: f.k, nom: f.nom, n: f.n, activa: fuenteActiva(f.k) }; }); }, ambito: leerAmbito, enAmbito: enAmbito, parcialDe: parcialDe, hayParciales: hayParciales, fijarParcial: fijarParcial, empezarPlan: empezarPlan, empezarCompleta: empezarCompleta, nuevasHoy: nuevasPendientesHoy, atraso: atrasoNuevas, topeFall: topeFall, repasosHoy: repasosHoy, temaDe: temaDe, temasDados: temasDados, abrir: abrirAmbito, origen: origen, familia: familia, especifico: especifico, estadoTema: estadoTema, temas: todosLosTemas, saber: saber, empezar: empezar };
 })();

@@ -644,7 +644,7 @@
       var bat = dominioBateria(t.bateria), ex = examenes(t);
       h += "<h2>🎯 Tema leído</h2>";
       h += '<div class="est-res"><div><b>' + comOk + "/" + com2.length + "</b><span>comprobaciones</span></div><div><b>" + huOk + "/" + hu.length + "</b><span>huecos</span></div><div><b>" + bat.bien + "/" + bat.n + "</b><span>batería bien</span></div></div>";
-      h += '<p class="est-ayuda">Ahora la batería del tema: todas sus preguntas reales (exámenes, Kahoot, clase y Guyton). Lo que falles entrará en tus repasos y en el plan de examen. Mejor hoy mismo, con el tema fresco.</p>';
+      h += '<p class="est-ayuda">Ahora la batería del tema: todas sus preguntas reales (exámenes, Kahoot, clase y Guyton). Lo que falles volverá en el entrenador y en el plan de examen. Mejor hoy mismo, con el tema fresco.</p>';
       h += '<div class="est-botones grande"><button class="est-sigue" data-acc="bat">▶️ Batería del tema (' + t.bateria.filter(function (id) { return BY_ID.has(id); }).length + ")</button>" + (ex.length ? '<button data-acc="bat-ex">📝 Solo las de examen (' + ex.length + ")</button>" : "") + "</div>";
       var rt = repasoTema(t);
       h += '<div class="est-botones"><button data-acc="rep">🎯 Repaso inteligente (' + Math.min(20, rt.lista.length) + ')</button><button data-acc="tutor">💬 Pregúntale al tutor</button></div>';
@@ -1334,8 +1334,8 @@
         if (c) { ev.stopPropagation(); return lanzarBP(+c.getAttribute("data-bpp"), +c.getAttribute("data-g"), "sig"); }
         abrirBP();
       });
-      var due = document.getElementById("btn-due");
-      rej.insertBefore(bt, due || null);
+      var hoy = document.getElementById("btn-today");
+      rej.insertBefore(bt, hoy ? hoy.nextElementSibling : null);
     }
     var t = cuentaTotalBP(), txt = t.n + " preguntas sin repetidas · faltan " + t.falt + " · falladas " + t.mal;
     var d = document.getElementById("bloqprac-desc"); if (d && d.textContent !== txt) d.textContent = txt;
@@ -1513,7 +1513,6 @@
     else {
       var h = Array.isArray(s.h) && s.h.length ? s.h[s.h.length - 1] : null, ok = h ? h[1] === 1 : s.l !== 0;
       if (!ok) { p += 5; por = "fallada"; if (h && h[3] === 1) { p += 2; por = "fallada con seguridad"; } }
-      if (typeof isDue === "function" && isDue(s)) { p += 4; por = por || "le toca repaso"; }
       if (ok && h && (h[3] === 2 || h[3] === 3)) { p += 1.5; por = por || "acertada dudando"; }
     }
     if (s && s.a) p *= v;
@@ -1522,8 +1521,8 @@
   function repasoTema(t) {
     var l = (t.bateria || []).map(puntoRepaso).filter(function (x) { return x && x.p > 0; });
     l.sort(function (a, b) { return b.p - a.p; });
-    var c = { fallos: 0, fallosEx: 0, vencidas: 0, dudosas: 0, nuevas: 0 };
-    l.forEach(function (x) { if (/fallada/.test(x.por) && x.ex) c.fallosEx++; if (/fallada/.test(x.por)) c.fallos++; else if (x.por === "le toca repaso") c.vencidas++; else if (x.por === "acertada dudando") c.dudosas++; else if (x.por === "nueva") c.nuevas++; });
+    var c = { fallos: 0, fallosEx: 0, dudosas: 0, nuevas: 0 };
+    l.forEach(function (x) { if (/fallada/.test(x.por) && x.ex) c.fallosEx++; if (/fallada/.test(x.por)) c.fallos++; else if (x.por === "acertada dudando") c.dudosas++; else if (x.por === "nueva") c.nuevas++; });
     return { lista: l, c: c };
   }
   function repasoInteligente(n, cuantas) {
@@ -1551,7 +1550,6 @@
       if (rt.c.fallos) { p += rt.c.fallos * 0.6 + rt.c.fallosEx * 0.6; mot.push(rt.c.fallos + " falladas" + (rt.c.fallosEx ? " (" + rt.c.fallosEx + " de las que caen)" : "")); }
       var cf = confusionesTema(e.tema).length;
       if (cf) { p += 4 * cf; mot.push(cf + (cf === 1 ? " confusión pendiente" : " confusiones pendientes")); }
-      if (rt.c.vencidas) { p += rt.c.vencidas * 0.4; mot.push(rt.c.vencidas + " con repaso pendiente"); }
       p *= 1 + (e.peso || 0) * 0.15;
       if (p > 0) r.push({ e: e, p: p, mot: mot, rt: rt, pr: pr });
     });
@@ -1781,7 +1779,7 @@
       if (n !== null) {
         var e = lista.filter(function (x) { return x.tema === n; })[0], rt = temas[n] ? repasoTema(temas[n]) : null, pr = proximoRepaso(e);
         out.push("**" + nombre(e) + "**: " + (pr === null ? "aún no lo has terminado de leer; acaba la lectura y haz la batería." : "próximo repaso " + textoRepaso(pr) + " (intervalo de " + intervaloTema(e) + " días según cómo va tu batería)."));
-        if (rt) out.push("En su batería: " + rt.c.fallos + " falladas, " + rt.c.vencidas + " con repaso pendiente, " + rt.c.dudosas + " acertadas dudando y " + rt.c.nuevas + " sin ver. El «🎯 Repaso inteligente» te pone primero las falladas y las pendientes.");
+        if (rt) out.push("En su batería: " + rt.c.fallos + " falladas, " + rt.c.dudosas + " acertadas dudando y " + rt.c.nuevas + " sin ver. El «🎯 Repaso inteligente» te pone primero las falladas.");
       }
       if (r.length) { out.push("**Lo más urgente de la asignatura:**"); r.slice(0, 5).forEach(function (x) { out.push("- " + nombre(x.e) + " · " + x.e.titulo + ": " + x.mot.join(", ")); }); }
       else out.push("Aún no hay temas estudiados que repasar.");
@@ -1826,7 +1824,7 @@
         var u = ["ASIGNATURA: " + document.title, "PETICIÓN: " + txt];
         if (hist.length) u.push("CONVERSACIÓN PREVIA:\n" + hist.map(function (m) { return m.yo ? "Santiago: " + m.yo : "Tutor: " + String(m.md || "").slice(0, 800); }).join("\n"));
         if (t) u.push(resumenTema(t));
-        if (rt) u.push("SU ESTADO EN ESTE TEMA: " + rt.c.fallos + " falladas, " + rt.c.vencidas + " pendientes de repaso, " + rt.c.dudosas + " acertadas dudando, " + rt.c.nuevas + " sin ver. Próximo repaso del tema: " + (proximoRepaso({ tema: n }) === null ? "aún no lo ha terminado de leer" : textoRepaso(proximoRepaso({ tema: n }))) + ".");
+        if (rt) u.push("SU ESTADO EN ESTE TEMA: " + rt.c.fallos + " falladas, " + rt.c.dudosas + " acertadas dudando, " + rt.c.nuevas + " sin ver. Próximo repaso del tema: " + (proximoRepaso({ tema: n }) === null ? "aún no lo ha terminado de leer" : textoRepaso(proximoRepaso({ tema: n }))) + ".");
         u.push("QUÉ LE TOCA REPASAR EN LA ASIGNATURA:\n" + (r.slice(0, 6).map(function (x) { return "- " + nombre(x.e) + " · " + x.e.titulo + ": " + x.mot.join(", "); }).join("\n") || "(nada todavía)"));
         if (window.PlanExamen && PlanExamen.contexto) { try { u.push(PlanExamen.contexto()); } catch (e) {} }
         u.push("PREGUNTAS DE LA PLATAFORMA QUE PUEDES PROPONER (las primeras son las que más le convienen):\n" + cand.map(lineaQ).join("\n"));

@@ -50,14 +50,14 @@
   function ultimo(obj) { var ks = Object.keys(obj || {}).sort(); return ks.length ? obj[ks[ks.length - 1]] : null; }
 
   // ------------------------------------------------------------ cálculo
-  // Lo que se sabe de una asignatura: avance, repasos vencidos, examen, plan y sala
+  // Lo que se sabe de una asignatura: avance, falladas por arreglar, examen, plan y sala
   function estado(a, prog, examenes, indices) {
     var clave = a.k + "_study_v1", e = (prog && prog[clave]) || {}, qs = e.qs || {}, hoy = hoyDias();
-    var vencidas = 0, vistas = 0, bien = 0, intentos = 0;
+    var falladas = 0, vistas = 0, bien = 0, intentos = 0;
     Object.keys(qs).forEach(function (id) {
       var q = qs[id]; if (!q) return;
       vistas++;
-      if (typeof q.du === "number" && q.du <= hoy) vencidas++;
+      if (q.a && (q.l === undefined ? q.c < q.a : q.l === 0)) falladas++;
       (q.h || []).forEach(function (h) { intentos++; if (h[1]) bien++; });
     });
     // Actividad de los últimos días (daily: {AAAA-MM-DD: {n, ok}})
@@ -120,7 +120,7 @@
       var siguiente = ind.filter(function (t) { return !(est[t.tema] && est[t.tema].fin); })[0] || null;
       sala = { total: ind.length, leidos: leidos, aMedias: aMedias, siguiente: siguiente, toca: toca.sort(function (x, y) { return (y.t.peso || 0) - (x.t.peso || 0) || y.hace - x.hace; }), cambiadas: cambiadas, avance: avance };
     }
-    return { a: a, vencidas: vencidas, vistas: vistas, acierto: intentos ? Math.round(bien * 100 / intentos) : null, semana: semana, ultima: ult,
+    return { a: a, falladas: falladas, vistas: vistas, acierto: intentos ? Math.round(bien * 100 / intentos) : null, semana: semana, ultima: ult,
              meta: meta, foto: foto, hace7: hace7, confus: confus, sala: sala, conv: ex.convocatoria || "enero", ex: ex };
   }
 
@@ -136,7 +136,7 @@
         l.push({ p: 9 * urg, ico: "🧩", s: s, txt: (s.confus.length === 1 ? "Una confusión pendiente" : s.confus.length + " confusiones pendientes") + ": «" + c.idea + "»",
                  url: url + (c.sala ? "#estudio=" + c.sala.n + "." + c.sala.i : "#estudio"), boton: c.sala ? "Repasar el apartado" : "Abrir la sala" });
       }
-      if (s.vencidas) l.push(A.sinEntrenador ? { p: Math.min(10, 3 + s.vencidas / 15) * urg, ico: "🔁", s: s, txt: s.vencidas + " preguntas con el repaso vencido", url: url, boton: "Repasar" } : { p: Math.min(10, 3 + s.vencidas / 15) * urg, ico: "🔁", s: s, txt: s.vencidas + " preguntas con el repaso vencido", url: url + "#entrenador", boton: "Entrenador" });
+      if (s.falladas) l.push({ p: Math.min(10, 3 + s.falladas / 15) * urg, ico: "❌", s: s, txt: s.falladas + (s.falladas === 1 ? " pregunta fallada por arreglar" : " preguntas falladas por arreglar"), url: url + (A.sinEntrenador ? "" : "#entrenador"), boton: A.sinEntrenador ? "Repasar" : "Entrenador" });
       if (s.sala) {
         s.sala.toca.slice(0, 2).forEach(function (x) {
           l.push({ p: (x.sinBat ? 7 : 5 + (x.t.peso || 0)) * urg, ico: "📖", s: s, txt: (x.sinBat ? "Falta la batería de " : "Toca repasar ") + (x.t.etiqueta || "Tema " + x.t.tema) + " · " + x.t.titulo + (x.sinBat ? "" : " (hace " + x.hace + " días)"),
@@ -172,7 +172,7 @@
       if (f.exN) h += '<div class="as-dato">📝 De examen dominadas: <b>' + f.ex + "/" + f.exN + "</b></div>";
     } else h += '<div class="as-dato sub">Abre la plataforma para calcular tu preparación.</div>';
     if (sala && sala.total) h += '<div class="as-dato">📖 Sala: <b>' + sala.leidos + "/" + sala.total + "</b> temas estudiados" + (sala.toca.length ? " · " + sala.toca.length + " por repasar" : "") + (sala.cambiadas.length ? " · 🆕 " + sala.cambiadas.length + (sala.cambiadas.length === 1 ? " cambiada" : " cambiadas") : "") + "</div>";
-    h += '<div class="as-dato">' + (s.vencidas ? "🔁 <b>" + s.vencidas + "</b> repasos vencidos · " : "") + (s.semana ? s.semana + " preguntas esta semana" : s.ultima ? "Última vez: " + fmt(s.ultima) : "Sin empezar") + (s.acierto != null ? " · " + s.acierto + " % aciertos" : "") + "</div>";
+    h += '<div class="as-dato">' + (s.falladas ? "❌ <b>" + s.falladas + "</b> por arreglar · " : "") + (s.semana ? s.semana + " preguntas esta semana" : s.ultima ? "Última vez: " + fmt(s.ultima) : "Sin empezar") + (s.acierto != null ? " · " + s.acierto + " % aciertos" : "") + "</div>";
     if (s.confus.length) h += '<div class="as-dato">🧩 ' + s.confus.length + (s.confus.length === 1 ? " confusión pendiente" : " confusiones pendientes") + "</div>";
     h += '<div class="as-btns"><a href="' + esc(A.archivo) + '">Abrir</a>' + (A.sala ? '<a href="' + esc(A.archivo) + '#estudio">📖 Sala</a>' : "") + (A.sinEntrenador ? "" : '<a href="' + esc(A.archivo) + '#entrenador">🧠 Entrenador</a>') + "</div>";
     return h + "</div>";
@@ -189,9 +189,9 @@
       }).join("") + "</div></section>";
     }
     // Hoy
-    var t = tareas(estados), totalVenc = estados.reduce(function (n, s) { return n + (s.a.cuatri === 2 || s.a.terminada ? 0 : s.vencidas); }, 0);
+    var t = tareas(estados), totalFall = estados.reduce(function (n, s) { return n + (s.a.cuatri === 2 || s.a.terminada ? 0 : s.falladas); }, 0);
     h += '<section class="bloque"><h2>Hoy</h2>';
-    if (!t.length) h += '<p class="sub">Nada pendiente: ni repasos vencidos ni temas por repasar. Buen momento para avanzar temario.</p>';
+    if (!t.length) h += '<p class="sub">Nada pendiente: ni falladas ni temas por repasar. Buen momento para avanzar temario.</p>';
     else {
       h += '<ol class="hoy">' + t.slice(0, 6).map(function (x, i) {
         return '<li' + (i === 0 ? ' class="primera"' : "") + '><span class="ico">' + x.ico + '</span><div><span class="asig">' + x.s.a.emoji + " " + esc(x.s.a.nombre) + "</span>" + esc(x.txt) + '</div><a class="ir" href="' + esc(x.url) + '">' + esc(x.boton) + " →</a></li>";
@@ -201,7 +201,7 @@
       }).join("") + "</ol></details>";
     }
     var sem = estados.reduce(function (n, s) { return n + s.semana; }, 0);
-    h += '<div class="resumen"><span><b>' + totalVenc + "</b> repasos vencidos</span><span><b>" + sem + "</b> preguntas en 7 días</span><span><b>" + racha(prog) + "</b> días seguidos</span></div>";
+    h += '<div class="resumen"><span><b>' + totalFall + "</b> falladas por arreglar</span><span><b>" + sem + "</b> preguntas en 7 días</span><span><b>" + racha(prog) + "</b> días seguidos</span></div>";
     h += "</section>";
     // Asignaturas
     h += '<section class="bloque"><h2>Segundo</h2><div class="asignaturas">' + estados.filter(function (s) { return s.a.cuatri !== 2; }).map(tarjeta).join("") + "</div>" +

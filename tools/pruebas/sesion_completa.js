@@ -32,9 +32,9 @@ const espera = (ms) => new Promise((r) => setTimeout(r, ms));
   let ses = w.eval("State.session");
   ok(ses && ses.mode === "coach" && ses.completa && ses.completa.nuevas === pide, "  arranca una sesión del entrenador que pide " + pide + " nuevas");
   ok(/Sesión completa de hoy/.test(d.getElementById("q-coach").textContent), "  la primera pregunta dice lo que falta");
-  const cont = d.getElementById("q-progress").textContent, venc0 = ses.completa.pend.venc;
-  ok(cont === "1 / " + (pide + venc0), "  el contador enseña el total del día (" + pide + " nuevas + " + venc0 + " repasos): «" + cont + "»");
-  ok(/vas por la 1/.test(d.getElementById("q-coach").textContent) && new RegExp(String(pide + venc0) + " preguntas").test(d.getElementById("q-coach").textContent), "  y el aviso también");
+  const cont = d.getElementById("q-progress").textContent, fall0 = ses.completa.pend.fall;
+  ok(cont === "1 / " + (pide + fall0), "  el contador enseña el total del día (" + pide + " nuevas + " + fall0 + " falladas): «" + cont + "»");
+  ok(/vas por la 1/.test(d.getElementById("q-coach").textContent) && new RegExp(String(pide + fall0) + " preguntas").test(d.getElementById("q-coach").textContent), "  y el aviso también");
   // Responder: falla unas cuantas al principio (alguna seguida del mismo tema) y luego acierta
   let n = 0, fallos = 0, maxCola = 0, guard = 0, consolida = false;
   while (guard++ < 1500) {

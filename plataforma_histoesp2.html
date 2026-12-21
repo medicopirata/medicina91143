@@ -397,11 +397,6 @@
         <span class="title">Sesión de hoy</span>
         <span class="desc" id="today-desc"></span>
       </button>
-      <button class="mode-btn" id="btn-due" onclick="App.startMode('due')">
-        <span class="icon">⏰</span>
-        <span class="title">Repaso vencido</span>
-        <span class="desc" id="due-desc">Lo que toca repasar según la repetición espaciada</span>
-      </button>
       <button class="mode-btn" onclick="App.openExamSetup()">
         <span class="icon">⏱️</span>
         <span class="title">Simulacro de examen</span>
@@ -937,8 +932,6 @@ function scheduleSM2(qs, wasCorrect) {
   qs.du = today() + (wasCorrect ? iv : 0); // si fallas vuelve a tocar hoy mismo
   return qs;
 }
-// ¿Toca repasarla hoy? (solo cuenta lo ya estudiado)
-function isDue(s) { return !!s && s.a > 0 && typeof s.du === 'number' && s.du <= today(); }
 function isNew(s) { return !s || !s.a; }
 
 // Registro del día: {n respondidas, ok aciertos} por fecha, y racha de días seguidos
@@ -1145,23 +1138,19 @@ const App = {
     document.getElementById('stat-hard').textContent = hard.toLocaleString('es');
     document.getElementById('stat-topics').textContent = studiedTopics.size;
 
-    // Repetición espaciada: cuántas tocan hoy y cuántas están sin empezar
-    let due = 0, fresh = 0;
+    // Cuántas falladas quedan por arreglar y cuántas están sin empezar
+    let fall = 0, fresh = 0;
     for (const q of ALL_QUESTIONS) {
       const s = qs[q.id];
-      if (isDue(s)) due++;
+      if (isFailed(s)) fall++;
       else if (isNew(s)) fresh++;
     }
-    State.due = due; State.fresh = fresh;
+    State.fall = fall; State.fresh = fresh;
     const streak = streakDays();
     const hoy = (State.data.daily || {})[todayKey()] || { n: 0, ok: 0 };
     document.getElementById('today-desc').innerHTML =
-      `${due} vencidas · ${fresh.toLocaleString('es')} nuevas · hoy ${hoy.n}` +
+      `${fall} falladas · ${fresh.toLocaleString('es')} nuevas · hoy ${hoy.n}` +
       (streak > 1 ? ` <span class="streak">🔥 ${streak} días</span>` : '');
-    document.getElementById('due-desc').textContent = due
-      ? `${due} preguntas te tocan hoy`
-      : 'Nada vencido: vuelve mañana o estudia por tema';
-    document.getElementById('btn-due').classList.toggle('disabled', due === 0);
 
     // Botones condicionales
     document.getElementById('btn-surefail').classList.toggle('disabled', sureFailCount === 0);
@@ -1350,8 +1339,6 @@ const App = {
     } else if (mode === 'topic') {
       this.openTopicSelector();
       return;
-    } else if (mode === 'due') {
-      pool = ALL_QUESTIONS.filter(q => isDue(State.data.qs[q.id]));
     } else if (mode === 'failed') {
       pool = ALL_QUESTIONS.filter(q => isFailed(State.data.qs[q.id]));
     } else if (mode === 'marked') {
@@ -1377,21 +1364,20 @@ const App = {
     this.beginSession(pool, mode);
   },
 
-  // Sesión del día: 60 % vencidas, 25 % falladas en el último intento, 15 % nuevas
+  // Sesión del día: 40 % falladas en el último intento y el resto nuevas; lo ya acertado solo rellena
   startToday() {
     const qs = State.data.qs;
     const limit = parseInt(document.getElementById('sel-limit').value) || 30;
-    const due = shuffle(ALL_QUESTIONS.filter(q => isDue(qs[q.id])));
-    const failed = shuffle(ALL_QUESTIONS.filter(q => { const s = qs[q.id]; return isFailed(s) && !isDue(s); }));
+    const failed = shuffle(ALL_QUESTIONS.filter(q => isFailed(qs[q.id])));
     const fresh = shuffle(ALL_QUESTIONS.filter(q => isNew(qs[q.id])));
     const take = (arr, n) => arr.slice(0, Math.max(0, n));
-    let pool = take(due, Math.round(limit * 0.6))
-      .concat(take(failed, Math.round(limit * 0.25)))
-      .concat(take(fresh, Math.round(limit * 0.15)));
+    const rest = shuffle(ALL_QUESTIONS.filter(q => { const s = qs[q.id]; return !isFailed(s) && !isNew(s); }));
+    let pool = take(failed, Math.round(limit * 0.4));
+    pool = pool.concat(take(fresh, limit - pool.length));
     // Si alguna fuente no llega, se completa con las demás
     if (pool.length < limit) {
       const usados = new Set(pool.map(q => q.id));
-      for (const arr of [due, failed, fresh]) {
+      for (const arr of [failed, fresh, rest]) {
         for (const q of arr) {
           if (pool.length >= limit) break;
           if (!usados.has(q.id)) { pool.push(q); usados.add(q.id); }
@@ -1870,10 +1856,10 @@ const App = {
   startCards() {
     const qs = State.data.qs;
     const limit = parseInt(document.getElementById('sel-limit').value) || 30;
-    const due = shuffle(ALL_QUESTIONS.filter(q => isDue(qs[q.id])));
+    const failed = shuffle(ALL_QUESTIONS.filter(q => isFailed(qs[q.id])));
     const fresh = shuffle(ALL_QUESTIONS.filter(q => isNew(qs[q.id])));
-    const rest = shuffle(ALL_QUESTIONS.filter(q => { const s = qs[q.id]; return !isDue(s) && !isNew(s); }));
-    const pool = due.concat(fresh, rest).slice(0, limit);
+    const rest = shuffle(ALL_QUESTIONS.filter(q => { const s = qs[q.id]; return !isFailed(s) && !isNew(s); }));
+    const pool = failed.concat(fresh, rest).slice(0, limit);
     if (!pool.length) { alert('No hay preguntas para las tarjetas.'); return; }
     this.beginSession(shuffle(pool), 'cards', { cards: true });
   },
@@ -2312,10 +2298,10 @@ const App = {
     const qs = State.data.qs;
 
     // --- Qué hacer hoy
-    let due = 0, fresh = 0;
+    let fall = 0, fresh = 0;
     for (const q of ALL_QUESTIONS) {
       const s = qs[q.id];
-      if (isDue(s)) due++; else if (isNew(s)) fresh++;
+      if (isFailed(s)) fall++; else if (isNew(s)) fresh++;
     }
     let peorTema = null, peorPct = 101;
     for (const t of TOPIC_NAMES) {
@@ -2325,9 +2311,9 @@ const App = {
     }
     const sureFail = ALL_QUESTIONS.filter(q => isSureFail(qs[q.id])).length;
     const todo = [];
-    todo.push(due
-      ? `⏰ Tienes <strong>${due}</strong> preguntas vencidas: empieza por "Repaso vencido".`
-      : `⏰ Nada vencido hoy. Buen momento para ${fresh ? `<strong>${fresh.toLocaleString('es')}</strong> preguntas nuevas` : 'un simulacro'}.`);
+    todo.push(fall
+      ? `❌ Tienes <strong>${fall}</strong> preguntas falladas por arreglar: empieza por «Solo falladas».`
+      : `❌ Ninguna fallada pendiente. Buen momento para ${fresh ? `<strong>${fresh.toLocaleString('es')}</strong> preguntas nuevas` : 'un simulacro'}.`);
     todo.push(sureFail
       ? `😰 <strong>${sureFail}</strong> las fallaste creyendo que las sabías: son las más rentables.`
       : '😰 Ningún fallo con seguridad pendiente.');
@@ -2342,7 +2328,7 @@ const App = {
       { n: ins.firstN ? pct(ins.firstOk, ins.firstN) + ' %' : '—', l: 'Acierto a la primera', c: 'var(--accent2)' },
       { n: ins.repN ? pct(ins.repOk, ins.repN) + ' %' : '—', l: 'Acierto en repasos', c: 'var(--success)' },
       { n: ins.retN ? pct(ins.retOk, ins.retN) + ' %' : '—', l: `Retención a 7+ días${ins.retN ? ` (${ins.retN})` : ''}`, c: 'var(--warning)' },
-      { n: String(due), l: 'Vencidas ahora mismo', c: 'var(--text)' },
+      { n: String(fall), l: 'Falladas por arreglar', c: 'var(--text)' },
       { n: streak + (streak === 1 ? ' día' : ' días'), l: 'Racha de estudio', c: 'var(--danger)' },
     ];
     document.getElementById('stats-mini').innerHTML = mini.map(m =>
@@ -2952,9 +2938,9 @@ document.addEventListener('keydown', e => {
 });
 </script>
 
-<script src="entrenador.js?v=f0a12f37"></script>
+<script src="entrenador.js?v=8d9f7864"></script>
 <script src="entrenador_ia.js?v=0d8da449"></script>
-<script src="plan_examen.js?v=788db728"></script>
+<script src="plan_examen.js?v=e2e2d710"></script>
 <!-- LOGIN FIREBASE -->
 <div id="fb-modal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:900;align-items:center;justify-content:center">
   <div style="background:#1a2535;border:1px solid #2d3f55;border-radius:14px;padding:32px;width:340px;max-width:95%">

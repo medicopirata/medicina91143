@@ -28,7 +28,7 @@ const bat = JSON.parse(fs.readFileSync(path.join(raiz, "estudio/histo21/bateria.
   // portada: primero del grupo Repasar
   const bt = d.getElementById("btn-bloqprac");
   ok(bt && d.getElementById("bloqprac-desc").textContent.indexOf(total + " preguntas") === 0, "botón en la portada: " + (bt && bt.textContent.slice(0, 120)));
-  const due = d.getElementById("btn-due");
+  const due = d.getElementById("btn-spaced");
   ok(bt && due && +bt.style.order < +due.style.order && +bt.style.order > +d.querySelector(".mode-grupo[data-g=repasar]").style.order, "va el primero de «🔁 Repasar» (order " + (bt && bt.style.order) + " < " + (due && due.style.order) + ")");
   // sala: junto al cuadro de repasos
   const sb = d.querySelector('#estudio-home [data-est="bp"]');

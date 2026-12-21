@@ -15,19 +15,18 @@ segundos y motivo del fallo. Con eso, «cuánto la sabe» k ∈ [0,1] (null = no
 - fallada la última vez → 0
 - acertada: seguro 1 · sin indicar 0,8 · con dudas 0,6 · adivinando 0,3
 - −0,1 si tardó más del doble de su mediana · −0,15 si la ha fallado más veces de las que la acertó
-- ×0,75 si ya le tocaba repaso · mínimo 0,05
+- ×0,75 si hace tiempo que no la ve (campo `du`; solo para estimar, no la hace volver) · mínimo 0,05
 
 Estado de un tema (banco): **sabido** si ha visto ≥ min(n, máx(8, 50 %)), dominio medio ≥ 0,85 y fallos ≤ 5 %;
 **flojo** si ha visto ≥ 4 y dominio < 0,55; si no, **en marcha**; sin ver, **nuevo**.
 
-## 2. Calendario de repasos
+## 2. Nada vuelve por fecha (Santi, 21-12-2026)
 
-SM-2 del motor (intervalo y factor de facilidad por pregunta) con correcciones por seguridad:
-acierto adivinando → vuelve mañana · acierto con dudas → 2 → 3 → 5 días como mucho (antes volvía a 1 o 3 días
-siempre y las dudas se acumulaban) · segura a la primera → 3 días (y rápida, 4) · fallo yendo seguro → factor de
-facilidad −0,15 (error de concepto) · fallo → vuelve hoy.
-**Aparcadas:** una vencida de poco peso (< 1,5) que lleva más de 7 días vencida y no está fallada se aparca
-hasta después del examen: no cuenta como pendiente y solo sale si no hay otra cosa.
+Se quitaron los «repasos vencidos» de todas las plataformas: se acumulaban por miles y no eran eficientes.
+Solo vuelven las **falladas** en la última respuesta (hasta acertarlas) y, con poco peso, las acertadas
+adivinando. El motor sigue anotando intervalo y fecha (`iv`, `du`) en el historial, pero solo se usan para
+estimar el dominio. No volver a poner contadores, botones ni sesiones de vencidas.
+Herramienta: `tools/quitar_repasos_vencidos.py`; prueba: `tools/pruebas/sin_repasos_vencidos.js`.
 
 ## 3. Cuánto vale cada pregunta (origen)
 
@@ -74,8 +73,7 @@ Puntúa todas las preguntas candidatas y saca la de más puntos (con ±15 % de a
   en los últimos 7 días; +0,8 apuntes de clase, +0,6 ⭐ imágenes; ×0,15 si el tema ya se cerró hoy;
   +2 si la escribió la IA para una confusión suya; +1,2 si es tema de la semana del plan.
 - **Fallada:** 3 (3,6 si la falló yendo seguro).
-- **Vencida:** 3 + mín(1,5; 0,2 × días de atraso) + (1 − k).
-- **Acertada adivinando sin vencer:** 1,2 · **mantenimiento:** 0,05.
+- **Acertada:** 0,05 (mantenimiento: solo si no queda otra cosa); acertada adivinando, 1,2.
 - Todo × factor de origen.
 - **Tras un fallo:** dejando una por medio, otra de la batería sobre la misma idea (+4 + 5·parecido
   léxico con la fallada).
@@ -91,14 +89,13 @@ Puntúa todas las preguntas candidatas y saca la de más puntos (con ±15 % de a
 
 ## 6. Sesión completa de hoy (botón 🏁)
 
-No tiene largo fijo: sigue mientras queden las nuevas que pide el plan hoy, los repasos vencidos
-(tope diario máx(60, 2 × nuevas que pide el plan), descontando los repasos ya hechos hoy; los más atrasados y
-que más pesan primero) y lo que haya por consolidar
+No tiene largo fijo: sigue mientras queden las nuevas que pide el plan hoy, las falladas por arreglar
+(tope diario máx(60, 2 × nuevas que pide el plan), descontando las no nuevas ya hechas hoy) y lo que haya
+por consolidar
 (tras un fallo, otra de la idea hasta acertarla sin adivinar; en un tema flojo, de su batería hasta
 2 aciertos seguidos, máx. 8). Siempre 8 preparadas por delante. Al acabar: rondas con las falladas de
 la sesión hasta acertarlas todas; después, opción «➕ un poco más» (15 nuevas). «⏪ Hoy + lo atrasado»
-añade las nuevas que el plan pidió en los 7 días anteriores y no se hicieron (tope 3 días de cupo) y
-todos los repasos vencidos.
+añade las nuevas que el plan pidió en los 7 días anteriores y no se hicieron (tope 3 días de cupo).
 
 ## 7. La IA (Claude por API, modelo elegible; por defecto claude-fable-5-2, con Opus 5.5 para comparar)
 
@@ -121,19 +118,19 @@ todos los repasos vencidos.
 
 ## 8. Contadores (qué cuenta cada número)
 
-- **Arriba de la pregunta, «n / total»:** en la sesión completa, el total del día (nuevas + repasos con tope +
+- **Arriba de la pregunta, «n / total»:** en la sesión completa, el total del día (nuevas + falladas con tope +
   lo que haya por consolidar); nunca baja, solo sube si hay fallos que consolidar. La barra lateral solo
   enseña las preparadas (8 por delante), no el total.
-- **«Sesión del día» y «Repaso vencido» (portada del motor):** si se prepara un parcial, vencidas y nuevas
-  solo de él, con las del resto aparte.
-- **Botón «Entrenador», plan («Hoy: …») y «🏁 Sesión completa»:** la misma cifra de repasos pendientes (lo que
-  el plan pesa > 0, sin aparcadas); la completa aplica el tope diario y dice cuántos quedan para «⏪».
+- **«Sesión del día» (portada del motor):** 40 % falladas y el resto nuevas; si se prepara un parcial, el texto
+  dice cuántas son de él y cuántas del resto.
+- **Botón «Entrenador», plan («Hoy: …») y «🏁 Sesión completa»:** la misma cifra de falladas por arreglar (lo
+  que el plan pesa > 0); la completa aplica el tope diario y las demás quedan para otro día.
 - **«Nuevas hoy: hechas / pide el plan»:** las nuevas de hoy, con la media de 14 días al lado.
 
 ## 9. Puntos débiles conocidos
 
-1. Los repasos vencidos pueden seguir creciendo si no se hace la sesión completa a diario (los adivinados
-   vuelven a 1 día; las dudas, a 2-5; lo de poco peso se aparca a los 7 días).
+1. Lo acertado con seguridad no se vuelve a preguntar salvo en simulacros, recopilatorios y repasos de examen:
+   el olvido solo se ve ahí.
 2. Los pesos de Anatomía están escalonados a mano (4 / 3,5 / 3 / 2,5…), sin medir con datos reales qué
    reparto da más nota.
 3. Los números (puntos, cuotas, umbrales) están puestos a mano, no calibrados con datos reales.

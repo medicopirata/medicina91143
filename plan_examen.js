@@ -249,21 +249,18 @@
   }
   // Lo que se ha hecho en la sala de estudio ese día (leer y comprobar también es estudiar)
   function diaSala(k) { var E = window.Estudio; return E && E.diaSala ? E.diaSala(k) : null; }
-  function vencidasHoy() {
-    var n = 0, ap = 0, qs = State.data.qs || {}, E = window.Entrenador;
-    ALL_QUESTIONS.forEach(function (q) {
-      if (!(typeof isDue === "function" && isDue(qs[q.id]) && peso(q) > 0)) return;
-      if (E && E.aparcada && E.aparcada(q, qs[q.id])) ap++; else n++;
-    });
-    return { n: n, aparcadas: ap };
+  // Falladas en la última respuesta, de lo que se prepara: es lo único que vuelve (nada vuelve ya por fecha)
+  function falladasPlan() {
+    var qs = State.data.qs || {};
+    return ALL_QUESTIONS.filter(function (q) { return isFailed(qs[q.id]) && peso(q) > 0; }).length;
   }
 
   // ------------------------------------------------------------- el plan
   // Fases según los días que quedan: primero verlo todo, luego afianzar, al final repaso de alto rendimiento
   var FASES = {
-    cobertura:     { nom: "Fase 1 · Cobertura", txt: "Ver todo lo que pesa al menos una vez, empezando por lo que cae en examen y lo dado en clase. Los repasos, al día.", cuota: { nuevo: 0.5, repaso: 0.32, fallo: 0.18 } },
-    consolidacion: { nom: "Fase 2 · Consolidación", txt: "Ya casi nada nuevo: cerrar los temas flojos, los fallos y las acertadas con dudas. Un simulacro por semana.", cuota: { nuevo: 0.22, repaso: 0.46, fallo: 0.32 } },
-    final:         { nom: "Fase 3 · Repaso final", txt: "Solo lo que más puntúa: preguntas de examen falladas o dudadas, fallos yendo seguro y simulacros cronometrados. Nada nuevo los dos últimos días.", cuota: { nuevo: 0.08, repaso: 0.5, fallo: 0.42 } }
+    cobertura:     { nom: "Fase 1 · Cobertura", txt: "Ver todo lo que pesa al menos una vez, empezando por lo que cae en examen y lo dado en clase, y arreglar lo que falles.", cuota: { nuevo: 0.7, repaso: 0.06, fallo: 0.24 } },
+    consolidacion: { nom: "Fase 2 · Consolidación", txt: "Ya casi nada nuevo: cerrar los temas flojos, los fallos y las acertadas con dudas. Un simulacro por semana.", cuota: { nuevo: 0.35, repaso: 0.15, fallo: 0.5 } },
+    final:         { nom: "Fase 3 · Repaso final", txt: "Solo lo que más puntúa: preguntas de examen falladas o dudadas, fallos yendo seguro y simulacros cronometrados. Nada nuevo los dos últimos días.", cuota: { nuevo: 0.1, repaso: 0.25, fallo: 0.65 } }
   };
   var CONSOLIDA = 21, FINAL = 7, TOPE_TARDE = 80;
   function faseDe(dias) { return dias > CONSOLIDA ? "cobertura" : dias > FINAL ? "consolidacion" : "final"; }
@@ -283,8 +280,7 @@
     var diasTarde = Math.max(1, dias - 2), objTarde = dias > 2 ? Math.min(Math.ceil(med.tot.sinVerImp / diasTarde), TOPE_TARDE) : 0;
     out.objNuevas = out.fase === "cobertura" ? Math.min(out.necAll, Math.max(out.necImp, 60)) : objTarde;
     out.tarde = out.fase !== "cobertura" && out.objNuevas > 0;
-    var vh = vencidasHoy();
-    out.vencidas = vh.n; out.aparcadas = vh.aparcadas;
+    out.falladas = falladasPlan();
     out.vaBien = r.nuevasDia >= out.objNuevas * 0.9;
 
     // Reparto por semanas: los temas por lo que queda por ganar, llenando la capacidad de cada semana
@@ -351,7 +347,7 @@
     return set;
   }
   // Si aún falta ver lo importante, las sesiones normales dejan más sitio a lo nuevo que la fase sola
-  var CUOTA_TARDE = { nuevo: 0.4, repaso: 0.36, fallo: 0.24 };
+  var CUOTA_TARDE = { nuevo: 0.6, repaso: 0.08, fallo: 0.32 };
   function cuota() { var p = planCache(); return p.fase ? (p.tarde ? CUOTA_TARDE : FASES[p.fase].cuota) : null; }
 
   // ------------------------------------------------------------- memoria
@@ -428,7 +424,7 @@
   var SISTEMA_ESTRATEGIA = [
     "Eres el entrenador personal de Santiago, estudiante de 2.º de Medicina (Universidad de Cádiz). Prepara un examen tipo test y quiere la nota más alta posible. Ahora no corriges una sesión: revisas su ESTRATEGIA GLOBAL hasta el examen.",
     "RECIBES: los días que faltan y la fase; su preparación ponderada y cómo ha evolucionado; su ritmo real; la lista de TEMAS con lo que pesa cada uno (según el origen de sus preguntas y los pesos que él ha elegido), su dominio, lo que le queda por ver y sus fallos (sobre todo en preguntas que cayeron en examen); el reparto por semanas que propone la plataforma; las confusiones diagnosticadas antes y si siguen; y las pistas de examen generales de sus apuntes.",
-    "QUÉ HACES. 1) Un diagnóstico de dónde está respecto al examen, con números, en dos o tres frases. 2) Un plan por semanas desde hoy hasta el examen: para cada semana, el objetivo concreto, los temas (nombres EXACTOS de la lista) y cuántas preguntas nuevas y de repaso al día. Respeta las fases: cobertura primero, consolidación en las tres últimas semanas, repaso final en la última; pero si la cobertura de lo importante es baja y quedan pocos días (un parcial cercano), lo primero es verlo: sigue pidiendo nuevas de lo que más pesa hasta dos días antes, aunque la fase diga consolidación, y dilo en alertas; ajusta el reparto de la plataforma si ves algo mejor (p. ej. adelantar lo que más cae en examen, juntar temas que se confunden, dejar margen para el temario que aún no se ha dado). 3) Las prioridades: los temas donde más nota se juega y por qué. 4) Alertas: lo que pone en riesgo la nota (ritmo insuficiente, temas de mucho peso sin empezar, confusiones que no se resuelven). 5) Qué hacer hoy, en una o dos frases.",
+    "QUÉ HACES. 1) Un diagnóstico de dónde está respecto al examen, con números, en dos o tres frases. 2) Un plan por semanas desde hoy hasta el examen: para cada semana, el objetivo concreto, los temas (nombres EXACTOS de la lista) y cuántas preguntas nuevas y cuántas falladas al día («repasos_dia» son solo falladas: Santiago ha quitado la repetición espaciada, no le mandes repasar por fecha lo que ya acierta). Respeta las fases: cobertura primero, consolidación en las tres últimas semanas, repaso final en la última; pero si la cobertura de lo importante es baja y quedan pocos días (un parcial cercano), lo primero es verlo: sigue pidiendo nuevas de lo que más pesa hasta dos días antes, aunque la fase diga consolidación, y dilo en alertas; ajusta el reparto de la plataforma si ves algo mejor (p. ej. adelantar lo que más cae en examen, juntar temas que se confunden, dejar margen para el temario que aún no se ha dado). 3) Las prioridades: los temas donde más nota se juega y por qué. 4) Alertas: lo que pone en riesgo la nota (ritmo insuficiente, temas de mucho peso sin empezar, confusiones que no se resuelven). 5) Qué hacer hoy, en una o dos frases.",
     "LA SALA DE ESTUDIO. Además de las preguntas, estudia en una sala con los temas escritos para leer (con comprobaciones y una batería de preguntas por tema) y unos «repasos de examen» en exámenes fijos de ~100. Recibes cuántos temas lleva estudiados, qué ha hecho hoy allí, lo que tiene a medias, lo que le toca repasar, el siguiente sin empezar y cómo va cada repaso de examen. Tenlo en cuenta en el plan y sobre todo en «hoy»: si tiene un tema a medias o que repasar en la sala, o le toca un examen del repaso, díselo con el nombre exacto; no le mandes leer lo que ya ha estudiado.",
     "SI PREPARA UN PARCIAL: todas las cifras, temas y pesos que recibes son SOLO de la materia de ese parcial (lo demás no entra y no existe para ti). Di en el resumen de qué parcial hablas y no hables nunca de la asignatura entera ni de temas que no estén en la lista.",
     "REGLAS. Sé concreto y realista con su ritmo; si no llega a todo, di qué sacrificar (lo de menos peso) en vez de pedirle lo imposible. Nada de ánimos ni generalidades. Todo en español.",
@@ -516,7 +512,7 @@
     var e = _d.estrategia, nq = nuevasQuedan(p);
     return '<div class="plan-brief">📅 <b>Plan de examen</b> · ' + (p.objetivo !== "final" ? "<b>" + NOM_OBJ[p.objetivo] + "</b> · " : "") + 'faltan <b>' + p.dias + " días</b> · " + FASES[p.fase].nom +
       " · preparación " + pct(t.prep) + "<br>Hoy toca: " + (nq ? "<b>" + nq + " nuevas</b>" + (temas ? " (" + temas + ")" : "") + " y " : "") +
-      "<b>" + p.vencidas + " repasos</b>." + (p.fase === "cobertura" ? (p.vaBien ? " Vas al ritmo." : " Vas por detrás: llevas " + Math.round(p.ritmo.nuevasDia) + " nuevas al día.") : "") +
+      "<b>" + p.falladas + " falladas</b> por arreglar." + (p.fase === "cobertura" ? (p.vaBien ? " Vas al ritmo." : " Vas por detrás: llevas " + Math.round(p.ritmo.nuevasDia) + " nuevas al día.") : "") +
       (e && e.hoy && !estrategiaVieja() ? '<br><span class="sub">🧠 La IA: ' + esc(e.hoy) + "</span>" : "") + salaBreve() + "</div>";
   }
   // Las nuevas que quedan hoy (descontadas las ya hechas) y las ya hechas
@@ -528,15 +524,14 @@
     if (!E || !E.empezarCompleta || !p.fase) return "";
     var nv = E.nuevasHoy(), at = E.atraso ? E.atraso() : { n: 0 }, f = [];
     if (nv.quedan) f.push(nv.quedan + " nuevas" + (nv.hechas ? " (ya llevas " + nv.hechas + " de " + nv.obj + ")" : ""));
-    // Los repasos tienen tope por día (los más atrasados y que más pesan, primero); el resto va en lo atrasado
-    var rep = E.topeVenc ? Math.min(p.vencidas, Math.max(0, E.topeVenc(nv.obj, "hoy") - (E.repasosHoy ? E.repasosHoy() : 0))) : p.vencidas, repFuera = p.vencidas - rep;
-    f.push(rep + " repasos vencidos" + (repFuera ? " (de " + p.vencidas + ": los más atrasados y que más pesan)" : ""));
+    // Las falladas tienen tope por día; las demás quedan para otro
+    var rep = E.topeFall ? Math.min(p.falladas, Math.max(0, E.topeFall(nv.obj, "hoy") - (E.repasosHoy ? E.repasosHoy() : 0))) : p.falladas;
+    if (rep || !f.length) f.push(rep + " falladas" + (rep < p.falladas ? " (de " + p.falladas + ")" : ""));
     var tot = nv.quedan + rep;
     return '<div style="margin:6px 0 4px"><button id="plan-completa" style="font-size:1rem;padding:10px 20px;margin:0;background:#7c3aed;color:#fff">🏁 Sesión completa de hoy · ' + tot + " preguntas</button>" +
-      (at.n || repFuera ? ' <button id="plan-atrasado" style="font-size:1rem;padding:10px 20px;margin:0">⏪ Hoy + lo atrasado · ' + (nv.quedan + p.vencidas + at.n) + "</button>" : "") +
-      '<br><span class="sub">Hoy: ' + f.join(" + ") + (at.n || repFuera ? ". Atrasado: " + [at.n ? at.n + " nuevas que el plan pedía en " + (at.dias === 1 ? "un día" : at.dias + " días") + " de la última semana y no hiciste" : "", repFuera ? "los otros " + repFuera + " repasos vencidos" : ""].filter(Boolean).join(" y ") : "") +
-      ". Más lo que falles, con preguntas de la misma idea hasta acertarlas; al final, rondas con las falladas hasta acertarlas todas, y si quieres, un poco más. No acaba hasta terminarlo (puedes parar y seguir luego)." +
-      (p.aparcadas ? " Aparcados hasta después del examen: " + p.aparcadas + " repasos de poco peso vencidos hace más de una semana." : "") + "</span></div>";
+      (at.n ? ' <button id="plan-atrasado" style="font-size:1rem;padding:10px 20px;margin:0">⏪ Hoy + lo atrasado · ' + (tot + at.n) + "</button>" : "") +
+      '<br><span class="sub">Hoy: ' + f.join(" + ") + (at.n ? ". Atrasado: " + at.n + " nuevas que el plan pedía en " + (at.dias === 1 ? "un día" : at.dias + " días") + " de la última semana y no hiciste" : "") +
+      ". Más lo que falles, con preguntas de la misma idea hasta acertarlas; al final, rondas con las falladas hasta acertarlas todas, y si quieres, un poco más. No acaba hasta terminarlo (puedes parar y seguir luego).</span></div>";
   }
   // Una línea de la sala de estudio para el resumen del entrenador
   function salaBreve() {
@@ -603,9 +598,9 @@
     h += "<p><b>" + FASES[p.fase].nom + ".</b> " + FASES[p.fase].txt +
       (p.tarde ? ' <span class="alerta">Pero aún te falta ver lo importante</span> (' + p.med.tot.sinVerImp + " preguntas que pesan sin ver): hasta dos días antes el plan sigue pidiendo " + p.objNuevas + " nuevas al día, lo que más pesa primero." : "") + "</p>";
     var nq = nuevasQuedan(p);
-    h += "<p>Hoy: " + (nq ? "<b>" + nq + " nuevas</b>" + (nq < p.objNuevas ? " (de " + p.objNuevas + ")" : "") + " y " : p.objNuevas ? "las <b>" + p.objNuevas + " nuevas</b> ya hechas y " : "") + "<b>" + p.vencidas + " repasos</b>. " +
+    h += "<p>Hoy: " + (nq ? "<b>" + nq + " nuevas</b>" + (nq < p.objNuevas ? " (de " + p.objNuevas + ")" : "") + " y " : p.objNuevas ? "las <b>" + p.objNuevas + " nuevas</b> ya hechas y " : "") + "<b>" + p.falladas + " falladas</b> por arreglar. " +
       (p.fase === "cobertura" ? (p.vaBien ? "Vas al ritmo que pide el plan." : '<span class="alerta">Vas por detrás:</span> para ver todo lo importante antes de la consolidación hacen falta ' + p.necImp + " nuevas al día; para verlo todo, " + p.necAll + ".") : "") +
-      " El entrenador sigue este plan: temas de la semana, lo que más pesa y los repasos que tocan.</p>";
+      " El entrenador sigue este plan: temas de la semana, lo que más pesa y lo que has fallado.</p>";
 
     // Estrategia de la IA
     var e = _d.estrategia;
@@ -626,10 +621,10 @@
     h += p.semanas.map(function (s, i) {
       var w = semIA.filter(function (x) { return x && x.desde <= s.fin && x.hasta >= s.ini; })[0];
       var cont = w && w.objetivo ? "<b>" + esc(w.objetivo) + "</b>" + (Array.isArray(w.temas) && w.temas.length ? '<br><span class="sub">' + w.temas.map(esc).join(" · ") + "</span>" : "") +
-        (w.nuevas_dia || w.repasos_dia ? '<br><span class="sub">' + (w.nuevas_dia || 0) + " nuevas y " + (w.repasos_dia || 0) + " repasos al día</span>" : "") :
+        (w.nuevas_dia || w.repasos_dia ? '<br><span class="sub">' + (w.nuevas_dia || 0) + " nuevas y " + (w.repasos_dia || 0) + " falladas al día</span>" : "") :
         s.temas.length ? "Nuevas: " + s.temas.slice(0, 6).map(function (x) { return esc(x.tema) + ' <span class="sub">(' + x.n + ")</span>"; }).join(" · ") + (s.temas.length > 6 ? " y " + (s.temas.length - 6) + " temas más" : "") :
         s.fase === "consolidacion" ? "Cerrar lo flojo" + (s.foco && s.foco.length ? ": " + s.foco.map(esc).join(" · ") : "") + ". Simulacro el fin de semana." :
-        s.fase === "final" ? "Preguntas de examen falladas o dudadas, fallos yendo seguro, simulacros cronometrados. Los dos últimos días, solo repaso." : "Repasos y lo que se haya dado nuevo en clase.";
+        s.fase === "final" ? "Preguntas de examen falladas o dudadas, fallos yendo seguro, simulacros cronometrados. Los dos últimos días, solo repaso." : "Falladas y lo que se haya dado nuevo en clase.";
       return '<div class="sem' + (i === 0 ? " ahora" : "") + '"><div class="f">' + s.txtFechas + '<br><span class="tag ' + s.fase + '">' + FASES[s.fase].nom.split(" · ")[1] + "</span></div><div class=\"c\">" + cont + "</div></div>";
     }).join("");
     if (p.sinPlan) h += '<p class="sub">Al ritmo del plan, ' + p.sinPlan + " preguntas se quedan sin ver" + (p.tarde ? " (el plan mete primero lo que más pesa)" : ", casi todas de poco peso") + ". Si subes el ritmo, entran.</p>";
@@ -768,7 +763,7 @@
     } catch (e) { console.warn("plan", e); }
   };
 
-  // «🎯 Qué hacer hoy» de las estadísticas: si se prepara un parcial, las vencidas, las nuevas,
+  // «🎯 Qué hacer hoy» de las estadísticas: si se prepara un parcial, las falladas, las nuevas,
   // los fallos con seguridad y el tema flojo salen solo de su materia
   var ins0 = App.renderInsights;
   if (ins0) App.renderInsights = function () {
@@ -776,11 +771,11 @@
     try {
       var n = nParcial(), ul = document.getElementById("stats-todo");
       if (!n || !ul) return r;
-      var qs = State.data.qs || {}, due = 0, fresh = 0, sure = 0, por = {};
+      var qs = State.data.qs || {}, fall = 0, fresh = 0, sure = 0, por = {};
       ALL_QUESTIONS.forEach(function (q) {
         if (!entraEnObjetivo(q)) return;
         var s = qs[q.id];
-        if (typeof isDue === "function" && isDue(s)) due++; else if (typeof isNew === "function" && isNew(s)) fresh++;
+        if (isFailed(s)) fall++; else if (typeof isNew === "function" && isNew(s)) fresh++;
         if (typeof isSureFail === "function" && isSureFail(s)) sure++;
         if (s && s.a) { var t = por[q.topic] || (por[q.topic] = { c: 0, a: 0 }); t.c += s.c; t.a += s.a; }
       });
@@ -790,11 +785,10 @@
       var li = [
         "📅 Preparas el <strong>" + nom + "</strong>" + (f ? " (" + fmtIso(f) + ", faltan " + diasHasta(f) + " días)" : "") + ": todo lo de aquí abajo es solo de su materia.",
         (function () {
-          // «Repaso vencido» no filtra por parcial: lo de hoy, solo de su materia, es la sesión completa del plan
           var nq = nuevasQuedan(planCache());
-          return (due ? "⏰ Tienes <strong>" + due + "</strong> preguntas vencidas del " + nom : "⏰ Nada vencido hoy del " + nom) +
-            (nq ? (due ? " y " : ". Hoy tocan ") + "<strong>" + nq + "</strong> nuevas" : fresh ? "" : ". Buen momento para un simulacro") +
-            ((due || nq) ? ": hazlo con «🏁 Sesión completa de hoy» (entrenador), que solo coge el " + nom + "." : ".");
+          return (fall ? "❌ Tienes <strong>" + fall + "</strong> falladas por arreglar del " + nom : "❌ Ninguna fallada pendiente del " + nom) +
+            (nq ? (fall ? " y " : ". Hoy tocan ") + "<strong>" + nq + "</strong> nuevas" : fresh ? "" : ". Buen momento para un simulacro") +
+            ((fall || nq) ? ": hazlo con «🏁 Sesión completa de hoy» (entrenador), que solo coge el " + nom + "." : ".");
         })(),
         sure ? "😰 <strong>" + sure + "</strong> del " + nom + " las fallaste creyendo que las sabías: son las más rentables." : "😰 Ningún fallo con seguridad pendiente en el " + nom + ".",
         peor ? "🔻 Tu tema más flojo del " + nom + " es <strong>" + esc(peor) + "</strong> (" + pp + " % de aciertos)." : "🔻 Aún no hay datos suficientes por tema en el " + nom + " (necesitas 10 intentos en alguno)."
@@ -809,21 +803,20 @@
     stats0.apply(this, arguments);
     try { pintar(); contadoresPortada(); } catch (e) { console.warn("plan", e); }
   };
-  // «Sesión del día» y «Repaso vencido» del motor cuentan toda la asignatura; si se prepara un parcial,
-  // se dice cuántas son de él (y cuántas quedan aparcadas), para que todos los números cuadren con el plan
+  // «Sesión del día» del motor cuenta toda la asignatura; si se prepara un parcial, se dice cuántas
+  // son de él, para que todos los números cuadren con el plan
   function contadoresPortada() {
-    var n = nParcial(), td = document.getElementById("today-desc"), dd = document.getElementById("due-desc");
-    if (!n || !td || !dd) return;
-    var qs = State.data.qs || {}, E = window.Entrenador, due = 0, fresh = 0, ap = 0;
+    var n = nParcial(), td = document.getElementById("today-desc");
+    if (!n || !td) return;
+    var qs = State.data.qs || {}, fall = 0, fresh = 0;
     ALL_QUESTIONS.forEach(function (q) {
       if (!entraEnObjetivo(q)) return;
       var s = qs[q.id];
-      if (isDue(s)) { if (E && E.aparcada && E.aparcada(q, s)) ap++; else due++; } else if (isNew(s)) fresh++;
+      if (isFailed(s)) fall++; else if (isNew(s)) fresh++;
     });
-    var nom = NOM_OBJ[objetivo()], resto = (State.due || 0) - due - ap;
+    var nom = NOM_OBJ[objetivo()], resto = (State.fall || 0) - fall;
     var hoy = (State.data.daily || {})[claveDia(hoy0())] || { n: 0 };
-    td.innerHTML = due + " vencidas y " + fresh.toLocaleString("es") + " nuevas del " + nom + (resto > 0 ? " (+" + resto + " vencidas del resto)" : "") + " · hoy " + hoy.n + (td.querySelector(".streak") ? " " + td.querySelector(".streak").outerHTML : "");
-    dd.textContent = due ? due + " del " + nom + " te tocan hoy" + (ap ? " (" + ap + " aparcadas)" : "") + (resto > 0 ? " · este botón mezcla también las " + resto + " del resto" : "") : "Nada vencido del " + nom;
+    td.innerHTML = fall + " falladas y " + fresh.toLocaleString("es") + " nuevas del " + nom + (resto > 0 ? " (+" + resto + " falladas del resto)" : "") + " · hoy " + hoy.n + (td.querySelector(".streak") ? " " + td.querySelector(".streak").outerHTML : "");
   }
   try { pintar(); } catch (e) { console.warn("plan", e); }
 
