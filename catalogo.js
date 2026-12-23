@@ -64,7 +64,7 @@
             { nombre: "Fisiología Humana I",   emoji: "🫀", archivo: "plataforma_fisio1.html",        n: 6831  },
             { nombre: "Fisiología I · Doc Liendre", emoji: "📗", archivo: "plataforma_dlfisio1.html", n: 866,
               nota: "Preguntas de Doc Liendre (Daniel Serrano), aparte de los bancos, por temas" },
-            { nombre: "Anatomía 3",            emoji: "🧠", archivo: "plataforma_anatomia3.html",     n: 5664 },
+            { nombre: "Anatomía 3",            emoji: "🧠", archivo: "plataforma_anatomia3.html",     n: 5699 },
             { nombre: "Anatomía 3 · Rellenar", emoji: "🖼️", archivo: "rellenar_anatomia3.html",
               nota: "Las imágenes de los apuntes, con los nombres tapados" },
             { nombre: "Anatomía 3 · Doc Liendre", emoji: "📗", archivo: "plataforma_dlanat3.html", n: 946,
