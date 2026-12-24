@@ -83,7 +83,7 @@
             { nombre: "Propedéutica Clínica · Doc Liendre", emoji: "📗", archivo: "plataforma_dlproped.html", n: 691,
               nota: "Preguntas de Doc Liendre (Daniel Serrano) de la parte de propedéutica de IMI: exploración, semiología y ECG, por temas" },
             { nombre: "Genética Médica",        emoji: "🧬", archivo: "plataforma_genetica.html", n: 1274  },
-            { nombre: "Historia de la Medicina", emoji: "📜", archivo: "plataforma_historia.html", n: 834 },
+            { nombre: "Historia de la Medicina", emoji: "📜", archivo: "plataforma_historia.html", n: 992 },
             { nombre: "Fundamentos de Cirugía", emoji: "🔪", archivo: "plataforma_fcirugia.html", n: 449,
               nota: "449 de Daypo (UCA: recopilatorio 2024, 2021, examen 2022-23; 151 [IA]); el temario de clase, cuando empiece" },
           ]
