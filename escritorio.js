@@ -19,7 +19,7 @@
     { clave: "medint_study_v1",    nombre: "Medicina Interna",   archivo: "plataforma_medint.html",        emoji: "🩺", total: 9500 },
     { clave: "tecdiag_study_v1",   nombre: "Técnicas Diagnósticas", archivo: "plataforma_tecdiag.html",    emoji: "🩻", total: 282    },
     { clave: "genetica_study_v1",  nombre: "Genética",           archivo: "plataforma_genetica.html",      emoji: "🧬", total: 1274  },
-    { clave: "historia_study_v1",  nombre: "Historia de la Med.", archivo: "plataforma_historia.html",      emoji: "📜", total: 834   },
+    { clave: "historia_study_v1",  nombre: "Historia de la Med.", archivo: "plataforma_historia.html",      emoji: "📜", total: 992   },
     { clave: "fisio2_study_v1",    nombre: "Fisiología II",      archivo: "plataforma_fisio2.html",        emoji: "🫁", total: 1102  },
     { clave: "histoesp2_study_v1", nombre: "Histología Esp. II", archivo: "plataforma_histoesp2.html",     emoji: "🧫", total: 2158 },
     { clave: "mir_study_v1",       nombre: "MIR",                archivo: "plataforma_mir.html",           emoji: "🩺", total: 2202 },
