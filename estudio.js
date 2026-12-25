@@ -581,6 +581,7 @@
         '<div class="est-botones"><button data-acc="bat-ex">▶️ Hacer primero las que más caen (' + cc.n + ")</button></div></div>";
       if (rapido && rapido.temas && rapido.temas[vista.n]) h += '<div class="est-caja est-rap-caja"><b>⚡ Repaso rápido</b><p>El 20 % de este tema que resuelve la mayoría de las preguntas, en una página: para repasar la víspera.</p><div class="est-botones"><button data-acc="rapido">⚡ Ver el 80/20 de este tema</button></div></div>';
       h += cajaConfusiones(confusionesTema(vista.n), true);
+      if (t.esquemas) h += cajaEsquemas(t);
       h += '<ol class="est-indice">' + t.secciones.map(function (x, i) { var ok = notaSeccion(s, t, i); return '<li><button data-acc="ir" data-i="' + (i + 1) + '">' + esc(x.titulo) + "</button> " + fuego(x.peso) + (esNueva(i) ? ' <span class="est-nuevo">🆕 cambiado</span>' : "") + (ok === 1 ? ' <span class="est-ok">✓ hecho</span>' : ok === 0 ? ' <span class="est-flojo">✓ hecho · repásalo</span>' : "") + "</li>"; }).join("") + "</ol>";
       if (s.notas && s.notas.length) h += '<details class="est-caja notas" open><summary><b>🗂️ Tus notas del tutor</b> <span class="sub">(' + s.notas.length + ")</span></summary>" + s.notas.map(function (x, i) { return '<div class="est-nota">' + pintarRespuesta(x) + '<button class="est-mini-b" data-acc="borra-nota" data-i="' + i + '">Quitar</button></div>'; }).join("") + "</details>";
       h += '<div class="est-caja clave"><b>Cómo se usa</b><ul><li>En cada apartado, primero una pregunta real <b>antes de leer</b>: respóndela aunque no la sepas (no cuenta; así lo retienes mejor).</li><li>Lee con calma y abre los 🤔 solo después de pensarlos.</li><li>Al final del apartado, la comprobación. Al final del tema, el cuadro para rellenar, el «explícalo» y la batería.</li></ul></div>';
@@ -600,6 +601,7 @@
         h += '<div class="est-velo">Responde la pregunta previa para abrir el apartado. <button data-acc="velo" data-i="' + p.i + '">Abrir sin responder</button></div>';
       } else {
         h += '<div class="est-lectura">' + (sec.bloques || []).map(bloque).join("") + "</div>";
+        if (sec.cuestionario && sec.cuestionario.length) h += cajaCuestionario(sec, p.i);
         var com = sec.comprueba || [];
         if (com.length) {
           h += '<div class="est-comprueba"><div class="est-sec-t">✅ Comprueba que lo tienes</div>';
@@ -738,6 +740,55 @@
       botonTutorQuiz();
     });
   }
+  // 📋 Esquemas maestros (IMI, 25-12-2026, Santi): cada tabla lleva su cuestionario, por cada
+  // concepto la mejor pregunta real de examen y una nueva de aprendizaje, en ese orden. Se hace
+  // con el motor normal: lo que falla va a falladas y cuenta en la mesa como cualquier otra.
+  // data-v: «" "» todo en orden · «falt» las que faltan · «mal» las falladas.
+  function filtraCues(ids, v) {
+    var qsd = State.data.qs || {};
+    return ids.filter(function (id) {
+      var x = qsd[id];
+      if (v === "falt") return !x || !x.a;
+      if (v === "mal") { if (!x || !x.a) return false; var u = Array.isArray(x.h) && x.h.length ? x.h[x.h.length - 1] : null; return u ? u[1] !== 1 : x.l === 0; }
+      return true;
+    });
+  }
+  function lanzarCuestionario(ids, v) {
+    var qs = filtraCues(ids || [], v).map(function (id) { return BY_ID.get(id); }).filter(Boolean);
+    if (!qs.length) return alert(v === "mal" ? "No tienes falladas aquí." : v === "falt" ? "Ya las has hecho todas." : "Este cuestionario está vacío.");
+    vista = null;
+    document.getElementById("estudio-screen") && document.getElementById("estudio-screen").classList.add("hidden");
+    App.beginSession(qs, "estudio");
+    botonTutorQuiz();
+  }
+  function botonesCues(ids, acc, extra) {
+    var d = dominioBateria(ids), mal = filtraCues(ids, "mal").length, falt = filtraCues(ids, "falt").length;
+    return '<div class="est-botones"><button class="est-sigue" data-acc="' + acc + '"' + extra + ' data-v="">▶️ Cuestionario (' + ids.length + ")</button>" +
+      (falt && falt < ids.length ? '<button data-acc="' + acc + '"' + extra + ' data-v="falt">⏭️ Las que faltan (' + falt + ")</button>" : "") +
+      (mal ? '<button data-acc="' + acc + '"' + extra + ' data-v="mal">❌ Las falladas (' + mal + ")</button>" : "") + "</div>" +
+      '<div class="est-meta">' + d.hechas + " hechas · " + d.bien + " bien · " + mal + " falladas</div>";
+  }
+  function cajaCuestionario(sec, i) {
+    var ex = sec.cuestionario.filter(function (id) { var q = BY_ID.get(id); return q && !/^📋/.test(q.topic || ""); }).length;
+    return '<div class="est-caja cae"><b>📝 Cuestionario de esta tabla</b><p>' + ex + " de exámenes anteriores o Moodle y " + (sec.cuestionario.length - ex) +
+      " nuevas para aprender el concepto (🤖), concepto a concepto y en el orden de la tabla.</p>" + botonesCues(sec.cuestionario, "cues", ' data-i="' + i + '"') + "</div>";
+  }
+  var esqTodos = null;
+  function temasEsquemas() { return (indice && indice.temas || []).filter(function (e) { return /Esquemas maestros/.test(e.bloque || ""); }); }
+  function cuestionarioEsquemas(v) {
+    Promise.all(temasEsquemas().map(function (e) { return cargarTema(e.tema); })).then(function (ts) {
+      var ids = [];
+      ts.forEach(function (t) { (t.bateria || []).forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); }); });
+      lanzarCuestionario(ids, v);
+    });
+  }
+  function cajaEsquemas(t) {
+    var h = '<div class="est-caja cae"><b>📝 Cuestionario de todo el bloque</b><p>' + t.bateria.length + " preguntas: las de todas sus tablas.</p>" + botonesCues(t.bateria, "cues-blq", "") + "</div>";
+    h += '<div class="est-caja clave"><b>📋 Todos los esquemas</b><div class="est-botones">' + temasEsquemas().map(function (e) { return '<button data-acc="esq-ir" data-n="' + e.tema + '"' + (t.tema === e.tema ? " disabled" : "") + ">" + esc(e.etiqueta || "") + " · " + esc(e.titulo || "") + "</button>"; }).join("") +
+      '</div><div class="est-botones"><button data-acc="cues-todo" data-v="">▶️ Todos los esquemas</button><button data-acc="cues-todo" data-v="falt">⏭️ Las que faltan</button><button data-acc="cues-todo" data-v="mal">❌ Las falladas</button></div></div>';
+    return h;
+  }
+
   // Lo que cae de un tema, contado: exámenes (y cuántas repetidas), lo que dijo el profesor y cuántas fallas
   function cuentaCae(t) {
     var c = { ex: 0, rep: 0, cae: 0, falladas: 0, sinVer: 0, n: 0 }, qs = State.data.qs || {};
@@ -805,6 +856,10 @@
     else if (acc === "expl") { s.expl[b.getAttribute("data-i")] = +b.getAttribute("data-v"); guardar(); var y2 = window.scrollY; pintar(); window.scrollTo(0, y2); }
     else if (acc === "par") b.classList.add("vista");
     else if (acc === "bat") bateria(vista.n, false);
+    else if (acc === "cues") lanzarCuestionario(vista.t.secciones[+b.getAttribute("data-i")].cuestionario, b.getAttribute("data-v"));
+    else if (acc === "cues-blq") lanzarCuestionario(vista.t.bateria, b.getAttribute("data-v"));
+    else if (acc === "esq-ir") { abrir(+b.getAttribute("data-n"), 0); }
+    else if (acc === "cues-todo") cuestionarioEsquemas(b.getAttribute("data-v"));
     else if (acc === "rep") repasoInteligente(vista.n);
     else if (acc === "tutor") Tutor.abrir(vista.n);
     else if (acc === "borra-nota") { (s.notas || []).splice(+b.getAttribute("data-i"), 1); guardar(); pintar(); }
