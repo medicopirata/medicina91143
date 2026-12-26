@@ -778,7 +778,7 @@
   function cuestionarioEsquemas(v) {
     Promise.all(temasEsquemas().map(function (e) { return cargarTema(e.tema); })).then(function (ts) {
       var ids = [];
-      ts.forEach(function (t) { (t.bateria || []).forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); }); });
+      ts.filter(function (t) { return !t.examenesP1; }).forEach(function (t) { (t.bateria || []).forEach(function (id) { if (ids.indexOf(id) < 0) ids.push(id); }); });
       lanzarCuestionario(ids, v);
     });
   }
