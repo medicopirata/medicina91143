@@ -77,13 +77,13 @@
         {
           titulo: "Anuales",
           asignaturas: [
-            { nombre: "Medicina Interna (IMI)", emoji: "🩺", archivo: "plataforma_medint.html",   n: 9500 },
+            { nombre: "Medicina Interna (IMI)", emoji: "🩺", archivo: "plataforma_medint.html",   n: 9955 },
             { nombre: "IMI · Sonidos de auscultación", emoji: "🎧", archivo: "auscultacion_imi.html",
               nota: "33 sonidos cardiacos (39 grabaciones): escúchalos y elige entre 5" },
             { nombre: "Propedéutica Clínica · Doc Liendre", emoji: "📗", archivo: "plataforma_dlproped.html", n: 691,
               nota: "Preguntas de Doc Liendre (Daniel Serrano) de la parte de propedéutica de IMI: exploración, semiología y ECG, por temas" },
             { nombre: "Genética Médica",        emoji: "🧬", archivo: "plataforma_genetica.html", n: 1274  },
-            { nombre: "Historia de la Medicina", emoji: "📜", archivo: "plataforma_historia.html", n: 992 },
+            { nombre: "Historia de la Medicina", emoji: "📜", archivo: "plataforma_historia.html", n: 1063 },
             { nombre: "Fundamentos de Cirugía", emoji: "🔪", archivo: "plataforma_fcirugia.html", n: 449,
               nota: "449 de Daypo (UCA: recopilatorio 2024, 2021, examen 2022-23; 151 [IA]); el temario de clase, cuando empiece" },
           ]

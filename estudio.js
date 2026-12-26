@@ -786,7 +786,9 @@
     });
   }
   function cajaEsquemas(t) {
-    var h = '<div class="est-caja cae"><b>📝 Cuestionario de todo el bloque</b><p>' + t.bateria.length + " preguntas: las de todas sus tablas.</p>" + botonesCues(t.bateria, "cues-blq", "") + "</div>";
+    var h = '<div class="est-caja cae"><b>📝 ' + esc(t.cuesTitulo || "Cuestionario de todo el bloque") + '</b><p>' + t.bateria.length + " preguntas: " + esc(t.cuesTexto || "las de todas sus tablas") + ".</p>" + botonesCues(t.bateria, "cues-blq", "") + "</div>";
+    // Un tema con cuestionario que no es de los Esquemas maestros (p. ej. «Exámenes de otros años» de Genética) no lleva la caja de los esquemas
+    if (!/Esquemas maestros/.test(t.bloque || "")) return h;
     h += '<div class="est-caja clave"><b>📋 Todos los esquemas</b><div class="est-botones">' + temasEsquemas().map(function (e) { return '<button data-acc="esq-ir" data-n="' + e.tema + '"' + (t.tema === e.tema ? " disabled" : "") + ">" + esc(e.etiqueta || "") + " · " + esc(e.titulo || "") + "</button>"; }).join("") +
       '</div><div class="est-botones"><button data-acc="cues-todo" data-v="">▶️ Todos los esquemas</button><button data-acc="cues-todo" data-v="falt">⏭️ Las que faltan</button><button data-acc="cues-todo" data-v="mal">❌ Las falladas</button></div></div>';
     return h;
