@@ -259,6 +259,9 @@
       h += '<button class="est-sig" data-est="abrir" data-n="' + sig.tema + '">▶️ ' + (ss && ss.paso ? "Seguir con" : "Estudiar") + " " + (sig.etiqueta || "el Tema " + sig.tema) + " · " + esc(sig.titulo) + ' <span class="sub">(' + (sig.minutos || "?") + " min)</span></button>";
     }
     planes.forEach(function (x) { h += planHTML(x, false); });
+    // Enlaces privados de la sala (26-12-2026): p. ej. los casos del Sisinio y del Robbins, que viven en la oficina
+    // de Santi (Tailscale, con su clave) y no en este repo público porque son texto literal de los libros.
+    (indice.enlaces || []).forEach(function (l) { h += '<a class="est-sig est-rap" href="' + esc(l.url) + '" target="_blank" rel="noopener" style="display:block;text-decoration:none">' + esc(l.t) + (l.sub ? ' <span class="sub">' + esc(l.sub) + '</span>' : '') + '</a>'; });
     if (rapido && rapido.temas) h += '<button class="est-sig est-rap" data-est="rapido">⚡ Repaso rápido · el 80/20 de ' + Object.keys(rapido.temas).length + ' temas <span class="sub">(lo que resuelve la mayoría de las preguntas, para la semana del examen)</span></button>';
     h += botonSalaBP();
     h += cuadroRepasos(lista);
