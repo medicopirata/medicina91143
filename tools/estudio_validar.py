@@ -192,6 +192,11 @@ def main():
         salida["avance"] = con_avance[0]["archivo"]
         programas = con_avance[:1] + [g for g in programas if g is not con_avance[0]]
     if programas: salida["programas"] = programas
+    # Enlaces fijos de la sala (26-12-2026): estudio/<clave>/enlaces.json, lista de {t, sub, url}
+    fe = os.path.join(carpeta, "enlaces.json")
+    if os.path.exists(fe):
+        try: salida["enlaces"] = json.load(open(fe, encoding="utf-8"))
+        except Exception as e: errores.append("enlaces.json: JSON inválido: %s" % e)
     json.dump(salida, open(os.path.join(carpeta, "indice.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     for e in errores_suaves: print("· aviso:", e)
     for e in errores: print("✗", e)
